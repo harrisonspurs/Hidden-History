@@ -4,9 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Can't think of a name</title>
+  <meta name="theme-color" content="#ffffff">
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
 
   <link rel="stylesheet" href="style.css">
   <script src="places.js" defer></script>
@@ -61,45 +62,51 @@
     </section>
 
 
-    <section id="hunt-screen" hidden>
-      <div class="map-wrap">
-        <div id="map" class="map"></div>
-        <button id="recentre-button" class="map-button" type="button" hidden>Re-centre</button>
-      </div>
+    <!-- map fills the screen, everything else floats on top -->
+    <section id="hunt-screen" class="hunt" hidden>
+      <div id="map" class="hunt-map"></div>
 
-      <div class="row">
-        <div>
+      <div class="hunt-top">
+        <div class="float-card hunt-distance">
           <h2 id="distance" class="distance"></h2>
-          <p id="route-time" class="quiet"></p>
-          <p class="quiet">Unlocks within 50 m</p>
+          <p id="route-time" class="route-time"></p>
         </div>
-        <p id="clue" class="tag" hidden></p>
+        <p id="live" class="float-card live" data-state="waiting">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="live-text">Finding you</span>
+        </p>
       </div>
 
-      <p id="hunt-note" class="quiet" hidden></p>
+      <div id="hunt-bottom" class="hunt-bottom">
+        <button id="recentre-button" class="float-card map-button" type="button" hidden>Re-centre</button>
 
-      <a id="transit-link" class="main-button" target="_blank" rel="noopener" hidden>Bus and train times</a>
+        <ol id="clues" class="clues" aria-live="polite"></ol>
+        <p id="next-clue" class="float-card next-clue"></p>
+        <p id="hunt-note" class="float-card next-clue" hidden></p>
 
-      <div class="button-row button-row-gap">
-        <button id="back-button" class="grey-button" type="button">Back</button>
-        <button id="skip-button" class="grey-button" type="button">Skip</button>
+        <a id="transit-link" class="main-button hunt-transit" target="_blank" rel="noopener" hidden>Bus and train times</a>
+
+        <div class="button-row">
+          <button id="back-button" class="float-button" type="button">Back</button>
+          <button id="skip-button" class="float-button" type="button">Skip</button>
+        </div>
+
+        <button id="test-arrive" class="float-button test-button" type="button" hidden>Test: arrive now</button>
       </div>
-
-      <button id="test-arrive" class="text-button test-button" type="button">Test: arrive now</button>
     </section>
 
 
     <section id="story-screen" hidden>
       <img id="place-image" class="photo" alt="" hidden>
 
-      <h2 id="place-name" class="place-name"></h2>
+      <h2 id="place-name" class="place-name" tabindex="-1"></h2>
 
       <div class="row row-start">
         <p id="place-tag" class="tag" hidden></p>
         <p id="place-date" class="quiet"></p>
       </div>
 
-      <p id="place-story" class="story"></p>
+      <div id="place-story" class="story"></div>
 
       <figure id="old-view" class="old-view" hidden>
         <img id="old-view-image" alt="">
@@ -126,16 +133,28 @@
       <p id="finds-empty" class="quiet" hidden>Nothing yet.</p>
 
       <div id="stats" class="stats">
-        <p><strong id="stat-places"></strong> places</p>
+        <p><strong id="stat-places"></strong> <span id="stat-places-label">places</span></p>
         <p><strong id="stat-distance"></strong> covered</p>
         <p><strong id="stat-streak"></strong> day streak</p>
       </div>
 
-      <div id="finds-map" class="map map-small"></div>
+      <div id="finds-map" class="finds-map"></div>
 
       <ul id="finds-list" class="finds-list"></ul>
     </section>
 
   </main>
+
+
+  <!-- shows when you arrive. covers the story until you tap Reveal it,
+       then opens out from the ? -->
+  <div id="found" class="found" role="dialog" aria-modal="true" aria-labelledby="found-title" hidden>
+    <div class="found-middle">
+      <div id="found-seal" class="found-seal" aria-hidden="true">?</div>
+      <h2 id="found-title" class="found-title" tabindex="-1">You found it.</h2>
+      <p class="found-text">It's within 50 metres of you.<br>Look around.</p>
+    </div>
+    <button id="reveal-button" class="main-button found-button" type="button">Reveal it</button>
+  </div>
 </body>
 </html>
