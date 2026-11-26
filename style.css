@@ -58,7 +58,7 @@ button {
   display: none !important;
 }
 
-/* hides it but screen readers still read it out */
+/* hidden but still read out by screen readers */
 .hidden-label {
   position: absolute;
   width: 1px;
@@ -93,9 +93,7 @@ button {
   margin-top: 8px;
 }
 
-.button-row-gap {
-  margin-top: 24px;
-}
+/* ---------- home screen ---------- */
 
 .pickers {
   display: flex;
@@ -109,7 +107,7 @@ button {
 }
 
 .picker select {
-  appearance: none; /* gets rid of the default arrow so i can draw my own */
+  appearance: none;
   width: 100%;
   min-height: 52px;
   padding: 12px 40px 12px 20px;
@@ -122,7 +120,7 @@ button {
   cursor: pointer;
 }
 
-/* the dropdown arrow - just a rotated border */
+/* dropdown arrow */
 .picker::after {
   content: "";
   position: absolute;
@@ -144,10 +142,6 @@ button {
   padding: 0;
 }
 
-.choices-wrap {
-  flex-wrap: wrap;
-}
-
 .choices button {
   flex: 1;
   min-height: 48px;
@@ -157,10 +151,6 @@ button {
   background: var(--grey);
   font-weight: 600;
   white-space: nowrap;
-}
-
-.choices-wrap button {
-  flex: 0 1 auto;
 }
 
 .choices button[aria-pressed="true"] {
@@ -237,13 +227,13 @@ button {
   text-align: center;
 }
 
-/* ---- on the way: map fills the screen, everything floats on top ---- */
+/* ---------- trip screen ---------- */
 
 .hunt {
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: #f4f2ee; /* map's land colour, while it loads */
+  background: #f4f2ee;
 }
 
 .hunt-map {
@@ -251,7 +241,7 @@ button {
   inset: 0;
 }
 
-/* white boxes sitting on the map */
+/* white boxes on top of the map */
 .float-card {
   background: var(--white);
   border-radius: 18px;
@@ -267,7 +257,7 @@ button {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  pointer-events: none; /* so you can still drag the map between the boxes */
+  pointer-events: none; /* lets you drag the map between the boxes */
 }
 
 .hunt-top > * {
@@ -283,7 +273,7 @@ button {
   font-weight: 900;
   line-height: 1;
   letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums; /* stops the numbers jiggling as they change */
+  font-variant-numeric: tabular-nums;
 }
 
 .route-time {
@@ -293,7 +283,7 @@ button {
   font-weight: 600;
 }
 
-/* "Live" - dot pulses while GPS is coming in */
+/* gps status */
 .live {
   display: flex;
   align-items: center;
@@ -323,7 +313,7 @@ button {
   inset: 0;
   border-radius: 50%;
   background: var(--black);
-  animation: live-pulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: live-pulse 1.8s ease-out infinite;
 }
 
 .live[data-state="lost"] {
@@ -340,7 +330,7 @@ button {
   to   { transform: scale(2.6); opacity: 0; }
 }
 
-/* clues + back/skip down where your thumb is */
+/* clues and buttons at the bottom */
 .hunt-bottom {
   position: absolute;
   left: 0;
@@ -389,12 +379,11 @@ button {
   box-shadow: 0 8px 22px rgba(17, 17, 17, 0.25);
 }
 
-/* newest clue slides up */
 .clue:first-child {
-  animation: clue-in 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: clue-in 500ms ease-out;
 }
 
-/* older clues get smaller so the newest one stands out */
+/* older clues are smaller */
 .clue + .clue {
   padding: 8px 18px 10px;
   font-size: 1rem;
@@ -456,7 +445,7 @@ button {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
-/* the mystery place - orange ? on a tall pole with a ring on the ground */
+/* the ? marker on the map */
 .beacon {
   display: flex;
   flex-direction: column;
@@ -493,7 +482,7 @@ button {
   background: rgba(255, 77, 46, 0.18);
 }
 
-/* map credits - out of the way of the top boxes */
+/* map credits */
 .hunt .maplibregl-ctrl-top-right {
   top: calc(84px + env(safe-area-inset-top));
 }
@@ -514,31 +503,7 @@ button {
   padding: 3px 28px 3px 10px;
 }
 
-/* ---- finds map ---- */
-
-.finds-map {
-  height: 240px;
-  margin-top: 20px;
-  border-radius: 20px;
-  overflow: hidden;
-  background: #f4f2ee;
-}
-
-.pin-found {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 3px solid var(--white);
-  border-radius: 50%;
-  background: var(--bright);
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
-}
-
-.maplibregl-popup-content {
-  padding: 8px 12px;
-  border-radius: 12px;
-  font-weight: 600;
-}
+/* ---------- story screen ---------- */
 
 .tag {
   padding: 6px 12px;
@@ -563,7 +528,7 @@ button {
 }
 
 .place-name:focus {
-  outline: none; /* gets focus from the code for screen readers, not from tabbing */
+  outline: none;
 }
 
 .story {
@@ -576,7 +541,7 @@ button {
   margin-top: 14px;
 }
 
-/* first paragraph bigger so the story opens strong */
+/* first paragraph is bigger */
 .story .story-lede {
   font-size: 1.2rem;
   line-height: 1.5;
@@ -589,130 +554,6 @@ button {
   font-weight: 800;
   letter-spacing: -0.02em;
   margin: 36px 0 10px;
-}
-
-
-/* ---- you found it (covers the story when you arrive) ---- */
-
-/* registering --hole means the browser can animate it smoothly */
-@property --hole {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-.found {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  padding: 20px 20px calc(32px + env(safe-area-inset-bottom));
-  background: var(--bright);
-  color: var(--black);
-  text-align: center;
-  /* a see-through circle around the ? - starts at nothing, grows to show the story */
-  -webkit-mask: radial-gradient(circle at var(--cx, 50%) var(--cy, 40%), transparent var(--hole), #000 calc(var(--hole) + 1px));
-  mask: radial-gradient(circle at var(--cx, 50%) var(--cy, 40%), transparent var(--hole), #000 calc(var(--hole) + 1px));
-}
-
-.found.opening {
-  --hole: 150vmax;
-  transition: --hole 750ms cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-.found-middle {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 400px;
-  margin: 0 auto;
-}
-
-/* the map pin turned inside out and made big */
-.found-seal {
-  position: relative;
-  width: 168px;
-  height: 168px;
-  border-radius: 50%;
-  background: var(--white);
-  color: var(--bright);
-  font-size: 6.5rem;
-  font-weight: 900;
-  line-height: 168px;
-  box-shadow: 0 10px 28px rgba(110, 20, 0, 0.3);
-  animation: seal-in 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* 2 rings pulse out from it */
-.found-seal::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 3px solid var(--white);
-  border-radius: 50%;
-  opacity: 0;
-  animation: seal-ring 1500ms cubic-bezier(0.16, 1, 0.3, 1) 450ms 2;
-}
-
-.found-title {
-  margin-top: 40px;
-  font-size: 3rem;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  animation: found-text-in 500ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
-}
-
-.found-title:focus {
-  outline: none;
-}
-
-.found-text {
-  margin-top: 14px;
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.4;
-  animation: found-text-in 500ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
-}
-
-.found-button {
-  max-width: 400px;
-  margin: 0 auto;
-}
-
-.found :focus-visible {
-  outline-color: var(--black);
-}
-
-@keyframes seal-in {
-  from { transform: scale(0.24); }
-  to   { transform: scale(1); }
-}
-
-@keyframes seal-ring {
-  from { transform: scale(1);   opacity: 0.8; }
-  to   { transform: scale(1.8); opacity: 0; }
-}
-
-@keyframes found-text-in {
-  from { transform: translateY(12px); opacity: 0; }
-  to   { transform: translateY(0);    opacity: 1; }
-}
-
-/* for people who've turned movement off in their phone settings */
-@media (prefers-reduced-motion: reduce) {
-  .found-seal,
-  .found-seal::after,
-  .found-title,
-  .found-text,
-  .live[data-state="live"] .live-dot::after,
-  .clue:first-child {
-    animation: none;
-  }
 }
 
 .old-view {
@@ -729,6 +570,32 @@ button {
   color: var(--quiet);
   font-size: 0.85rem;
   margin-top: 6px;
+}
+
+/* ---------- finds screen ---------- */
+
+.finds-map {
+  height: 240px;
+  margin-top: 20px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #f4f2ee;
+}
+
+.pin-found {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 3px solid var(--white);
+  border-radius: 50%;
+  background: var(--bright);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+}
+
+.maplibregl-popup-content {
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 600;
 }
 
 .stats {
@@ -776,4 +643,93 @@ button {
 .finds-list .quiet {
   flex-shrink: 0;
   font-weight: 400;
+}
+
+/* ---------- you found it screen ---------- */
+
+.found {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 20px calc(32px + env(safe-area-inset-bottom));
+  background: var(--bright);
+  color: var(--black);
+  text-align: center;
+  transition: opacity 400ms;
+}
+
+.found.opening {
+  opacity: 0;
+}
+
+.found-middle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.found-seal {
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--bright);
+  font-size: 6.5rem;
+  font-weight: 900;
+  line-height: 168px;
+  box-shadow: 0 10px 28px rgba(110, 20, 0, 0.3);
+  animation: pop-in 500ms ease-out both;
+}
+
+.found-title {
+  margin-top: 40px;
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  animation: pop-in 500ms ease-out both;
+}
+
+.found-title:focus {
+  outline: none;
+}
+
+.found-text {
+  margin-top: 14px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.4;
+  animation: pop-in 500ms ease-out both;
+}
+
+.found-button {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.found :focus-visible {
+  outline-color: var(--black);
+}
+
+@keyframes pop-in {
+  from { transform: scale(0.8); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+/* turns animations off if the phone is set to reduce motion */
+@media (prefers-reduced-motion: reduce) {
+  .found-seal,
+  .found-title,
+  .found-text,
+  .live[data-state="live"] .live-dot::after,
+  .clue:first-child {
+    animation: none;
+  }
 }

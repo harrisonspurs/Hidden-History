@@ -1,5 +1,8 @@
+// ---------- settings ----------
+
+// metres per minute
 const speeds = {
-  walking: 80,   // metres per minute
+  walking: 80,
   cycling: 250,
   transit: 300
 };
@@ -8,18 +11,16 @@ const arriveDistance = 50;
 const rerouteDistance = 100;
 const demoLocation = { lat: 53.4780, lng: -2.2430 };
 
-const mapTilt = 55;              // degrees, like looking down the street
-const signalTimeout = 20000;     // no GPS for this long (ms) = "No signal"
-const lastClueDistance = 150;    // 2nd clue unlocks this close (metres)
+const mapTilt = 55;            // how tilted the map is, in degrees
+const signalTimeout = 20000;   // show "No signal" after this long with no GPS
+const lastClueDistance = 150;  // the 2nd clue shows when you're this close
 
 const routeServers = {
   walking: "https://routing.openstreetmap.de/routed-foot/route/v1/driving/",
   cycling: "https://routing.openstreetmap.de/routed-bike/route/v1/driving/"
 };
 
-// words that make a wikipedia page sound historic.
-// no "theatre", "gallery", "pub" etc on their own cos loads of those are brand new -
-// the old ones still get in through "listed", "former" or a year
+// words that make a page sound historic
 const historicWords = [
   "listed", "historic", "historical", "heritage", "former", "century",
   "church", "chapel", "cathedral", "abbey", "priory", "manor", "castle",
@@ -28,14 +29,14 @@ const historicWords = [
   "fort", "ruin", "ruins", "cemetery", "demolished"
 ];
 
-// stuff that matches above but is boring (or isn't a place)
+// words that rule a page out
 const boringWords = [
   "tram stop", "under construction", "electoral ward", "retail park",
   "stadium", "radio station", "diocese", "nickname", "cancelled", "proposed",
   "redevelopment", "high-rise", "office building", "nightclub"
 ];
 
-// a year before 1960 in the description, like "1819 massacre" or "(1930–2017)"
+// any year before 1960
 const oldYear = /\b(1[0-8]\d\d|19[0-5]\d)\b/;
 
 const oldPictureWords = [
@@ -57,13 +58,13 @@ let tripMetres = 0;
 let showingWiki = "";
 
 let map = null;
-let mapReady = null;      // promise that finishes when the map's loaded
+let mapReady = null;
 let userMarker = null;
 let beaconMarker = null;
 let routeFor = null;
 let routeFrom = null;
-let routePoints = [];     // the route as [lng, lat] points
-let routeProgress = 0;    // how far along routePoints you've got
+let routePoints = [];
+let routeProgress = 0;
 let following = true;
 let watchId = null;
 
@@ -88,8 +89,9 @@ const statusText = document.getElementById("status-text");
 const demoButton = document.getElementById("demo-button");
 
 
-// haversine formula - distance between 2 points in metres
-// (earth's round so you can't just do a straight line)
+// ---------- helpers ----------
+
+// distance between two points in metres (haversine formula)
 function getDistance(lat1, lng1, lat2, lng2) {
   const R = 6371000;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -121,7 +123,7 @@ function niceDate(dayText) {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-// \b = whole words only, so "inn" doesn't match "dinner"
+// checks for whole words only, so "inn" doesn't match "dinner"
 function hasAnyWord(text, words) {
   text = text.toLowerCase();
   return words.some(word => new RegExp("\\b" + word + "\\b").test(text));
@@ -143,7 +145,9 @@ function setStatus(message, offerDemo = false) {
 }
 
 
-// finds get saved in localStorage so they stay on the phone
+// ---------- saved finds ----------
+
+// finds are saved on the phone with localStorage
 function getFinds() {
   return JSON.parse(localStorage.getItem("finds")) || [];
 }
@@ -164,8 +168,7 @@ function saveFind(place, metres) {
   localStorage.setItem("finds", JSON.stringify(finds));
 }
 
-// counts back day by day. if nothing found today yet, start from yesterday
-// so the streak doesn't reset in the morning
+// counts how many days in a row you found something
 function getStreak(finds) {
   const days = finds.map(find => find.date);
   const day = new Date();
@@ -187,9 +190,10 @@ function showHomeSummary() {
 }
 
 
-// wikidata search (SPARQL) - gets listed buildings + monuments near you
-// P625 = coordinates, P1435 = heritage status
-// returns null if it fails so we know the difference between "nothing found" and "broken"
+// ---------- finding places ----------
+
+// asks wikidata for listed buildings and monuments near you
+// (P625 = location, P1435 = heritage status). returns null if it fails
 async function getHeritagePlaces(centre, radiusMetres) {
   const query = `
     SELECT ?itemLabel ?itemDescription ?coord ?heritageLabel ?article WHERE {
@@ -211,7 +215,7 @@ async function getHeritagePlaces(centre, radiusMetres) {
     const data = await response.json();
 
     return data.results.bindings.map(row => {
-      // coords come back as text like "Point(-2.27 53.46)" so pull the numbers out
+      // location comes back as text like "Point(-2.27 53.46)"
       const numbers = row.coord.value.replace("Point(", "").replace(")", "").split(" ");
       const title = decodeURIComponent(row.article.value.split("/wiki/")[1]);
 
@@ -229,14 +233,14 @@ async function getHeritagePlaces(centre, radiusMetres) {
   }
 }
 
-// wikipedia only gives back the 50 closest pages, so in the city a long trip
-// still finds stuff on your doorstep. fix = also search 4 spots around you
+// wikipedia only returns the 50 closest pages, so longer trips
+// also search 4 points around you to reach further
 function getSearchPoints(centre, maxDistance) {
   const points = [centre];
 
   if (maxDistance > 1000) {
     const step = maxDistance * 0.6;
-    const latStep = step / 111320; // metres in 1 degree of latitude
+    const latStep = step / 111320; // metres to degrees
     const lngStep = step / (111320 * Math.cos(centre.lat * Math.PI / 180));
 
     points.push({ lat: centre.lat + latStep, lng: centre.lng });
@@ -249,7 +253,7 @@ function getSearchPoints(centre, maxDistance) {
 }
 
 async function getWikipediaPlaces(point, radiusMetres) {
-  const radius = Math.min(Math.round(radiusMetres), 10000); // wikipedia max is 10km
+  const radius = Math.min(Math.round(radiusMetres), 10000); // 10km is the max
 
   const url = "https://en.wikipedia.org/w/api.php" +
     "?action=query&format=json&origin=*" +
@@ -288,7 +292,7 @@ function soundsHistoric(description) {
   return historic && !hasAnyWord(description, boringWords);
 }
 
-// fires all the searches at once (Promise.all) so it's quicker, then merges them
+// runs all the searches at the same time, then joins the results
 async function findPlaces(centre, maxDistance) {
   const points = getSearchPoints(centre, maxDistance);
 
@@ -316,7 +320,9 @@ async function findPlaces(centre, maxDistance) {
 }
 
 
-// halved cos you've got to get back as well
+// ---------- picking a place ----------
+
+// halved because you have to get back too
 function getMaxDistance() {
   return speeds[mode] * minutes / 2;
 }
@@ -357,13 +363,15 @@ function pickPlace() {
     return null;
   }
 
-  // go for places at least 40% of the way out, so longer trips actually go further
+  // prefer places further out so longer trips go further
   const further = fresh.filter(place => place.distance >= maxDistance * 0.4);
   const pool = further.length > 0 ? further : fresh;
 
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+
+// ---------- starting a trip ----------
 
 function findSomewhere() {
   if (!navigator.geolocation) {
@@ -398,7 +406,7 @@ async function startTrip() {
   const result = await findPlaces(user, getMaxDistance());
   searchFailed = result.failed;
 
-  // my own places + whatever got found live
+  // backup places plus the ones found online
   nearbyPlaces = [...places];
   for (const place of result.places) {
     if (!nearbyPlaces.some(p => p.wiki === place.wiki)) {
@@ -435,10 +443,7 @@ function skipPlace() {
 
 // ---------- the map ----------
 
-// map data is openstreetmap as vector tiles from openfreemap (free, no key).
-// vector = raw shapes, so i can colour them myself and leave out every
-// shop/pub/building name, so the map can't give the place away.
-// street names stay so you can still find your way
+// map style. only street names are shown so the map doesn't give the place away
 const mapColours = {
   land: "#f4f2ee",
   green: "#e6e7df",
@@ -454,7 +459,7 @@ const mapColours = {
 const majorRoads = ["motorway", "trunk", "primary", "secondary", "tertiary"];
 const minorRoads = ["minor", "service", "track"];
 
-// roads get wider as you zoom in. pairs = [zoom, width]
+// roads get wider as you zoom in
 function roadWidth(pairs) {
   return ["interpolate", ["exponential", 1.4], ["zoom"], ...pairs.flat()];
 }
@@ -466,7 +471,7 @@ function roadClass(classes) {
   ];
 }
 
-// tilted = the on-the-way map with 3d buildings. the finds map is flat
+// tilted = 3d buildings for the trip map, flat for the finds map
 function makeMapStyle(tilted) {
   const layers = [
     { id: "land", type: "background", paint: { "background-color": mapColours.land } },
@@ -483,7 +488,7 @@ function makeMapStyle(tilted) {
       filter: roadClass(["path", "pedestrian"]),
       paint: { "line-color": mapColours.path, "line-dasharray": [2, 1.5], "line-width": roadWidth([[14, 0.8], [18, 2]]) } },
 
-    // each road drawn twice - a grey edge then white on top
+    // roads are drawn twice, a grey edge then white on top
     { id: "minor-edge", type: "line", source: "osm", "source-layer": "transportation", filter: roadClass(minorRoads),
       layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": mapColours.roadEdge, "line-width": roadWidth([[13, 1], [18, 14]]) } },
@@ -506,7 +511,7 @@ function makeMapStyle(tilted) {
         "fill-extrusion-color": mapColours.building,
         "fill-extrusion-height": ["get", "render_height"],
         "fill-extrusion-base": ["get", "render_min_height"],
-        // a bit see-through up close so a tall building can't hide the route or you
+        // see-through up close so buildings don't hide the route
         "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0.9, 17.5, 0.7]
       }
     });
@@ -532,7 +537,6 @@ function makeMapStyle(tilted) {
 
   return {
     version: 8,
-    // soft even light so the 3d buildings stay pale instead of going mid-grey
     light: { anchor: "viewport", color: "#ffffff", intensity: 0.15, position: [1.15, 210, 30] },
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: {
@@ -546,7 +550,7 @@ function makeMapStyle(tilted) {
   };
 }
 
-// maplibre's credits start opened up, this folds them into the little (i) button
+// shrinks the map credits into the (i) button
 function foldCredits(someMap) {
   const credits = someMap.getContainer().querySelector(".maplibregl-ctrl-attrib");
   if (credits) credits.classList.remove("maplibregl-compact-show");
@@ -561,7 +565,7 @@ function lineBetween(points) {
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-// compass direction from one point to another (0 = north)
+// direction from one point to another (0 = north)
 function bearingTo(from, to) {
   const lat1 = from.lat * Math.PI / 180;
   const lat2 = to.lat * Math.PI / 180;
@@ -571,12 +575,12 @@ function bearingTo(from, to) {
   return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
 }
 
-// face the way the phone points if it has a compass, otherwise face the place
+// face where the phone points, or towards the place if there's no compass
 function getFacing() {
   return compassHeading !== null ? compassHeading : bearingTo(user, target);
 }
 
-// further away = zoomed out more
+// zooms out more when you're further away
 function getZoom() {
   const metres = getDistance(user.lat, user.lng, target.lat, target.lng);
   const zoom = 17.6 - Math.log2(Math.max(metres, 120) / 120) * 0.95;
@@ -600,8 +604,7 @@ function createHuntMap() {
     map.on("load", () => {
       foldCredits(map);
 
-      // route = white edge with a black line on top.
-      // route-guess = dashed straight line for when there's no proper route
+      // the route line, plus a dashed straight line for when there's no route
       map.addSource("route", { type: "geojson", data: lineBetween([]) });
       map.addSource("route-guess", { type: "geojson", data: lineBetween([]) });
       map.addLayer({ id: "route-edge", type: "line", source: "route",
@@ -617,8 +620,7 @@ function createHuntMap() {
     });
   });
 
-  // if you move the map yourself, stop following until you tap re-centre.
-  // only events with an originalEvent came from an actual finger/mouse
+  // stop following you if you move the map yourself
   const stopFollowing = event => {
     if (!event.originalEvent) return;
     following = false;
@@ -632,7 +634,7 @@ function createHuntMap() {
   youDot.className = "you-dot";
   userMarker = new maplibregl.Marker({ element: youDot }).setLngLat([user.lng, user.lat]).addTo(map);
 
-  // the mystery place - an orange ? on a tall pole so you can see it over the rooftops
+  // the mystery place: an orange ? on a pole so it shows above buildings
   const beacon = document.createElement("div");
   beacon.className = "beacon";
   beacon.setAttribute("role", "img");
@@ -649,7 +651,7 @@ function showHunt() {
     createHuntMap();
   }
 
-  // the map was hidden so it needs to re-measure
+  // the map was hidden so it needs resizing
   map.resize();
   fitMapPadding();
 
@@ -658,7 +660,7 @@ function showHunt() {
   recentre(false);
   drawRoute();
 
-  // no free bus/train planner exists so this just opens google maps
+  // public transport opens google maps
   const transitLink = document.getElementById("transit-link");
   transitLink.hidden = mode !== "transit";
   transitLink.href = "https://www.google.com/maps/dir/?api=1&travelmode=transit" +
@@ -675,23 +677,20 @@ function showHunt() {
   keepScreenOn();
 }
 
-// leaves room for the boxes at the top and bottom, so you sit low on
-// the screen with the street stretching out ahead of you
+// leaves space for the boxes at the top and bottom of the map
 function fitMapPadding() {
   const height = huntScreen.clientHeight;
   const bottom = document.getElementById("hunt-bottom").offsetHeight;
   map.setPadding({ top: Math.round(height * 0.42), bottom: bottom, left: 0, right: 0 });
 }
 
-// where the camera should go. zooms out a bit at a time until the whole
-// beacon (about 160px tall) fits under the boxes at the top
+// works out the map view, zooming out until the ? isn't hidden behind the top boxes
 function getCamera() {
   const camera = { center: [user.lng, user.lat], zoom: getZoom(), bearing: getFacing(), pitch: mapTilt };
 
   const topBoxes = document.querySelector(".hunt-top").getBoundingClientRect().bottom;
   const lowestFoot = topBoxes - huntScreen.getBoundingClientRect().top + 165;
 
-  // jumping there and back doesn't show, the map only draws on the next frame
   const before = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
   for (let tries = 0; tries < 8; tries++) {
     map.jumpTo(camera);
@@ -715,10 +714,8 @@ function recentre(animate = true) {
   }
 }
 
-// draws a dashed straight line first, then swaps it for the real route when it comes back.
-// if the route api is down the dashed line just stays
+// shows a dashed line first, then the real route once it loads
 async function drawRoute() {
-  // note where you are now, the map might still be loading
   const placeAtStart = target;
   routeFrom = { lat: user.lat, lng: user.lng };
 
@@ -738,7 +735,7 @@ async function drawRoute() {
   if (mode === "transit") return;
 
   try {
-    // route api wants lng,lat (backwards to everything else)
+    // this api wants longitude first
     const url = routeServers[mode] +
       user.lng + "," + user.lat + ";" + target.lng + "," + target.lat +
       "?overview=full&geometries=geojson";
@@ -746,7 +743,7 @@ async function drawRoute() {
     const response = await fetch(url);
     const data = await response.json();
 
-    // you skipped while this was loading, so ignore it
+    // ignore it if you skipped while it was loading
     if (target !== placeAtStart) return;
 
     const route = data.routes[0];
@@ -762,9 +759,7 @@ async function drawRoute() {
   }
 }
 
-// makes the route start at you - drops the bit you've walked and joins your dot
-// to the nearest point on the rest. only looks forward (and not too far) so a
-// route that loops back near itself can't jump ahead
+// removes the part of the route you've already walked
 function trimRoute() {
   if (routePoints.length === 0 || !map.getSource("route")) return;
 
@@ -794,7 +789,7 @@ function updateDistance() {
   }
 }
 
-// watchPosition keeps firing every time the phone's GPS moves
+// keeps updating your position as you move
 function startTracking() {
   if (!navigator.geolocation) return;
 
@@ -813,19 +808,19 @@ function startTracking() {
       updateDistance();
       trimRoute();
 
-      if (watchId === null) return; // already arrived
+      if (watchId === null) return; // you've arrived
 
       if (following) {
         recentre();
       }
 
-      // only get a new route every 100m so we're not spamming the api
+      // only get a new route every 100m
       const moved = getDistance(user.lat, user.lng, routeFrom.lat, routeFrom.lng);
       if (mode === "transit" || moved >= rerouteDistance) {
         drawRoute();
       }
     },
-    () => {}, // checkSignal notices if it keeps failing
+    () => {},
     { enableHighAccuracy: true }
   );
 }
@@ -840,9 +835,7 @@ function stopTracking() {
 }
 
 
-// ---------- is the GPS working? ----------
-
-// waiting = before the first location, live = coming in, lost = stopped
+// ---------- gps status ----------
 function setLive(state) {
   const live = document.getElementById("live");
   if (live.dataset.state === state) return;
@@ -859,15 +852,15 @@ function checkSignal() {
 }
 
 
-// ---------- keeping the screen on ----------
+// ---------- keep the screen on ----------
 
-// phones stop sharing location when the screen locks, so keep it on while you're going
+// location stops when the screen locks, so keep it on during a trip
 async function keepScreenOn() {
   if (!("wakeLock" in navigator) || wakeLock !== null) return;
   try {
     wakeLock = await navigator.wakeLock.request("screen");
     wakeLock.addEventListener("release", () => { wakeLock = null; });
-  } catch (error) {} // not allowed, e.g. low battery. still works without it
+  } catch (error) {}
 }
 
 function letScreenSleep() {
@@ -877,7 +870,7 @@ function letScreenSleep() {
   }
 }
 
-// switching apps lets go of the screen, so ask again when you come back
+// ask again when you come back to the app
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && watchId !== null) {
     keepScreenOn();
@@ -887,7 +880,7 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- compass ----------
 
-// iphones need permission, and it has to be asked straight after a tap (so Go calls this)
+// iphones need permission for the compass
 function askForCompass() {
   if (typeof DeviceOrientationEvent !== "undefined" &&
       typeof DeviceOrientationEvent.requestPermission === "function") {
@@ -906,7 +899,7 @@ function onCompass(event) {
 
   compassHeading = heading;
 
-  // only turn the map a few times a second, and only if it's really changed
+  // don't turn the map too often
   const now = Date.now();
   if (!following || map === null || huntScreen.hidden || now - lastTurn < 400) return;
   const change = Math.abs(((map.getBearing() - heading + 540) % 360) - 180);
@@ -932,10 +925,10 @@ const kindWords = [
   "school", "hotel", "bank", "market", "prison", "tower"
 ];
 
-// wikidata types too vague to be a good clue
+// types that are too vague to use as a clue
 const vagueKinds = ["building", "structure", "organization", "organisation", "wikimedia", "settlement", "geographic"];
 
-// whichever kind word comes first, so "a pub opposite the church" = pub not church
+// finds the first type of place word in the text
 function firstKindWord(text) {
   let best = null;
   let bestAt = Infinity;
@@ -946,7 +939,6 @@ function firstKindWord(text) {
       bestAt = at;
     }
   }
-  // some read better another way - "It's a pub", "It's a bathhouse"
   const betterWords = { "public house": "pub", "baths": "bathhouse" };
   return betterWords[best] || best;
 }
@@ -955,14 +947,13 @@ function withArticle(word) {
   return (/^[aeiou]/i.test(word) ? "an " : "a ") + word;
 }
 
-// 1712 -> "1700s", 1906 -> "1900s". decades from 1800, centuries before that
+// 1712 -> "1700s", 1906 -> "1900s"
 function roughDate(year) {
   if (year < 1800) return Math.floor(year / 100) * 100 + "s";
   return Math.floor(year / 10) * 10 + "s";
 }
 
-// asks wikidata what kind of thing it is and when it was built/happened
-// P31 = instance of, P571 = built, P1619 = opened, P585 = when it happened
+// asks wikidata what type of place it is and how old it is
 async function getPlaceFacts(place) {
   const title = place.wiki.replaceAll("_", " ").replaceAll('"', '\\"');
   const query = `
@@ -990,7 +981,7 @@ async function getPlaceFacts(place) {
         facts.kind = kind;
       }
 
-      // dates come back like "1906-01-01T00:00:00Z", keep the earliest year
+      // keep the earliest year
       for (const date of [row.built, row.opened, row.happened]) {
         if (!date) continue;
         const year = parseInt(date.value, 10);
@@ -1004,7 +995,7 @@ async function getPlaceFacts(place) {
   }
 }
 
-// works out the clues. anything we don't know gets left out, never guessed
+// works out the clues for a place
 async function startClues(place) {
   clues = [];
   showClues();
@@ -1012,10 +1003,10 @@ async function startClues(place) {
   const happened = hasAnyWord(place.description + " " + place.name, themes.interesting);
   const facts = await getPlaceFacts(place);
 
-  // you've moved on to another place since, ignore it
+  // ignore it if you've moved on to another place
   if (place !== target) return;
 
-  // clue 1 - what kind of place. the name usually says it best ("St Ann's Church")
+  // clue 1: what type of place it is
   let kindClue = null;
   const word = firstKindWord(place.name) || firstKindWord(place.description || "");
   if (happened || facts.isEvent) {
@@ -1026,13 +1017,13 @@ async function startClues(place) {
     kindClue = "It's " + withArticle(facts.kind.toLowerCase());
   }
 
-  // clue 2 - how old it is
+  // clue 2: how old it is
   let ageClue = null;
   if (facts.year !== null) {
     ageClue = (happened || facts.isEvent ? "It happened in the " : "It dates from the ") + roughDate(facts.year);
   }
 
-  // first one about halfway (or straight away on a short trip), second one near the end
+  // first clue halfway there, second near the end
   const halfway = Math.max(tripMetres * 0.5, 250);
   if (kindClue) clues.push({ text: kindClue, unlockAt: halfway, shown: false });
   if (ageClue) clues.push({ text: ageClue, unlockAt: lastClueDistance, shown: false });
@@ -1059,7 +1050,7 @@ function checkClues(metres) {
     : "The story unlocks within " + arriveDistance + " m";
 }
 
-// newest clue on top
+// shows the clues, newest first
 function showClues() {
   const shown = clues.filter(clue => clue.shown).reverse();
   document.getElementById("clues").replaceChildren(...shown.map(clue => {
@@ -1069,7 +1060,7 @@ function showClues() {
     return item;
   }));
 
-  // the bottom boxes changed size so make room on the map
+
   if (map !== null) fitMapPadding();
 }
 
@@ -1080,7 +1071,7 @@ function arrive() {
   stopTracking();
   saveFind(target, tripMetres);
 
-  // the story starts loading now, hidden under the orange cover
+  // load the story behind the "you found it" screen
   showStory(getFinds().find(f => f.wiki === target.wiki));
   showFound();
 }
@@ -1092,32 +1083,20 @@ const themeColour = document.querySelector('meta[name="theme-color"]');
 function showFound() {
   found.classList.remove("opening");
   found.hidden = false;
-  appBox.inert = true; // can't tap anything behind it
+  appBox.inert = true;
+  themeColour.content = "#ff4d2e";
 
-  themeColour.content = "#ff4d2e"; // phone's top bar goes orange too
-
-  // buzz in case the phone's in your pocket
   if (navigator.vibrate) navigator.vibrate([90, 70, 180]);
 
   document.getElementById("found-title").focus();
 }
 
-// opens a hole in the cover from the ? that grows to show the story underneath
+// fades the orange screen out to show the story
 function revealStory() {
   if (found.hidden || found.classList.contains("opening")) return;
 
-  if (reduceMotion.matches) {
-    hideFound();
-    return;
-  }
-
-  const seal = document.getElementById("found-seal").getBoundingClientRect();
-  found.style.setProperty("--cx", (seal.left + seal.width / 2) + "px");
-  found.style.setProperty("--cy", (seal.top + seal.height / 2) + "px");
-
   found.classList.add("opening");
-  found.addEventListener("transitionend", hideFound, { once: true });
-  setTimeout(hideFound, 900); // backup in case transitionend never fires
+  setTimeout(hideFound, reduceMotion.matches ? 0 : 400);
 }
 
 function hideFound() {
@@ -1138,7 +1117,7 @@ found.addEventListener("keydown", event => {
 
 // ---------- the story ----------
 
-// 1 -> "1st", 2 -> "2nd", 11 -> "11th", 23 -> "23rd"
+// 1 -> "1st", 2 -> "2nd", 23 -> "23rd"
 function ordinal(number) {
   const endings = ["th", "st", "nd", "rd"];
   const lastTwo = number % 100;
@@ -1165,7 +1144,7 @@ function showStory(place) {
 
   showScreen(storyScreen);
   loadStory(place.wiki);
-  loadPhotos(place.wiki);
+  loadOldPicture(place.wiki);
 }
 
 function setStoryMessage(message) {
@@ -1179,19 +1158,19 @@ function getParagraphs(text) {
   return text.split("\n").map(line => line.trim()).filter(line => line !== "");
 }
 
-// the article text marks headings like "== History ==", so find that section
+// finds the "== History ==" part of the article
 function getHistorySection(text) {
   const heading = text.match(/\n== *(History|Background|Origins?)[^=\n]*==\n/i);
   if (!heading) return "";
 
   const rest = text.slice(heading.index + heading[0].length);
-  const next = rest.search(/\n== [^=]/); // stop at the next main heading
+  const next = rest.search(/\n== [^=]/);
   const section = next === -1 ? rest : rest.slice(0, next);
 
-  return section.replace(/^=+.*=+$/gm, ""); // take out smaller headings
+  return section.replace(/^=+.*=+$/gm, "");
 }
 
-// the start of the article + the start of its history section if it has one
+// loads the start of the article and its history section
 async function loadStory(wikiTitle) {
   const storyBox = document.getElementById("place-story");
   const image = document.getElementById("place-image");
@@ -1207,7 +1186,7 @@ async function loadStory(wikiTitle) {
     if (!response.ok) throw new Error();
     const data = await response.json();
 
-    // you've opened a different story since, so ignore this one
+    // ignore it if a different story is open now
     if (wikiTitle !== showingWiki) return;
 
     const page = Object.values(data.query.pages)[0];
@@ -1221,7 +1200,7 @@ async function loadStory(wikiTitle) {
     const parts = openingParagraphs.map((text, i) => {
       const p = document.createElement("p");
       p.textContent = text;
-      if (i === 0) p.className = "story-lede"; // first one's bigger
+      if (i === 0) p.className = "story-lede";
       return p;
     });
 
@@ -1248,8 +1227,8 @@ async function loadStory(wikiTitle) {
   }
 }
 
-// gets a bigger photo, plus an old picture if a caption has an old year in it
-async function loadPhotos(wikiTitle) {
+// looks for an old picture of the place (a caption with an old year in it)
+async function loadOldPicture(wikiTitle) {
   try {
     const url = "https://en.wikipedia.org/api/rest_v1/page/media-list/" + encodeURIComponent(wikiTitle);
     const response = await fetch(url);
@@ -1258,31 +1237,22 @@ async function loadPhotos(wikiTitle) {
 
     if (wikiTitle !== showingWiki) return;
 
-    const pictures = data.items.filter(item => item.type === "image" && item.srcset);
-
-    const main = pictures.find(item => item.leadImage);
-    if (main) {
-      const image = document.getElementById("place-image");
-      image.src = "https:" + main.srcset[0].src;
-      image.hidden = false;
-    }
-
-    // regex = any year from 1500 to 1959
-    const old = pictures.find(item => {
-      if (item.leadImage || !item.caption) return false;
+    const old = data.items.find(item => {
+      if (item.type !== "image" || !item.srcset || item.leadImage || !item.caption) return false;
       const caption = item.caption.text;
       return /\b(1[5-8]\d\d|19[0-5]\d)\b/.test(caption) && hasAnyWord(caption, oldPictureWords);
     });
 
     if (old) {
       document.getElementById("old-view-image").src = "https:" + old.srcset[0].src;
-      // strips footnote bits like [14] out of the caption
       document.getElementById("old-view-caption").textContent = old.caption.text.replace(/\[\d+\]/g, "");
       document.getElementById("old-view").hidden = false;
     }
   } catch (error) {}
 }
 
+
+// ---------- finds screen ----------
 
 function showFinds() {
   const finds = getFinds();
@@ -1312,8 +1282,7 @@ function showFindsMap(finds) {
   mapBox.hidden = finds.length === 0;
   if (finds.length === 0) return;
 
-  // flat with north at the top. cooperativeGestures = one finger scrolls the
-  // page, two fingers move the map
+  // flat map. two fingers to move it so one finger still scrolls the page
   if (findsMap === null) {
     findsMap = new maplibregl.Map({
       container: "finds-map",
@@ -1372,6 +1341,8 @@ function showFindsList(finds) {
 }
 
 
+// ---------- buttons ----------
+
 document.getElementById("mode-select").addEventListener("change", event => {
   mode = event.target.value;
 });
@@ -1403,10 +1374,10 @@ document.getElementById("skip-button").addEventListener("click", skipPlace);
 document.getElementById("recentre-button").addEventListener("click", recentre);
 document.getElementById("test-arrive").addEventListener("click", arrive);
 
-// test button only shows with ?test on the end of the address
+// test button only shows if the address ends in ?test
 document.getElementById("test-arrive").hidden = !new URLSearchParams(location.search).has("test");
 
-// make room on the map again if the screen changes size (e.g. turning the phone)
+// resize the map if the phone is turned
 window.addEventListener("resize", () => {
   if (map !== null && !huntScreen.hidden) fitMapPadding();
 });
