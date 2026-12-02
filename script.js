@@ -7,6 +7,16 @@ const speeds = {
   transit: 300
 };
 
+// how long it takes to get there for each time button, in minutes (min, max)
+const timeBands = {
+  15: [5, 17],
+  30: [18, 35],
+  60: [36, 65]
+};
+
+// real routes are roughly 1.3x longer than a straight line
+const detour = 1.3;
+
 const arriveDistance = 50;
 const rerouteDistance = 100;
 const demoLocation = { lat: 53.4780, lng: -2.2430 };
@@ -343,9 +353,14 @@ async function findPlaces(centre, maxDistance) {
 
 // ---------- picking a place ----------
 
-// halved because you have to get back too
+// turns the time band into a straight line distance in metres
+function getDistanceBand() {
+  const [low, high] = timeBands[minutes];
+  return [low * speeds[mode] / detour, high * speeds[mode] / detour];
+}
+
 function getMaxDistance() {
-  return speeds[mode] * minutes / 2;
+  return getDistanceBand()[1];
 }
 
 function matchesTheme(place) {
@@ -384,9 +399,10 @@ function pickPlace() {
     return null;
   }
 
-  // prefer places further out so longer trips go further
-  const further = fresh.filter(place => place.distance >= maxDistance * 0.4);
-  const pool = further.length > 0 ? further : fresh;
+  // only pick places in the time band. if there aren't any, use the furthest few instead
+  const minDistance = getDistanceBand()[0];
+  const inBand = fresh.filter(place => place.distance >= minDistance);
+  const pool = inBand.length > 0 ? inBand : fresh.sort((a, b) => b.distance - a.distance).slice(0, 3);
 
   return pool[Math.floor(Math.random() * pool.length)];
 }
