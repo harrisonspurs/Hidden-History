@@ -58,7 +58,8 @@ button {
   display: none !important;
 }
 
-/* hidden but still read out by screen readers */
+/* hidden but still read out by screen readers
+   based on: https://webaim.org/techniques/css/invisiblecontent/ */
 .hidden-label {
   position: absolute;
   width: 1px;

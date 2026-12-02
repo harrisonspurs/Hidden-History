@@ -92,6 +92,7 @@ const demoButton = document.getElementById("demo-button");
 // ---------- helpers ----------
 
 // distance between two points in metres (haversine formula)
+// based on: https://www.movable-type.co.uk/scripts/latlong.html
 function getDistance(lat1, lng1, lat2, lng2) {
   const R = 6371000;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -194,6 +195,8 @@ function showHomeSummary() {
 
 // asks wikidata for listed buildings and monuments near you
 // (P625 = location, P1435 = heritage status). returns null if it fails
+// query adapted from the "search around point" example:
+// https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual#Search_around_point
 async function getHeritagePlaces(centre, radiusMetres) {
   const query = `
     SELECT ?itemLabel ?itemDescription ?coord ?heritageLabel ?article WHERE {
@@ -252,6 +255,9 @@ function getSearchPoints(centre, maxDistance) {
   return points;
 }
 
+// wikipedia pages near a point, with their coordinates and short description
+// based on: https://www.mediawiki.org/wiki/API:Geosearch
+// and https://www.mediawiki.org/wiki/API:Nearby_places_viewer
 async function getWikipediaPlaces(point, radiusMetres) {
   const radius = Math.min(Math.round(radiusMetres), 10000); // 10km is the max
 
@@ -444,6 +450,8 @@ function skipPlace() {
 // ---------- the map ----------
 
 // map style. only street names are shown so the map doesn't give the place away
+// map data: OpenFreeMap (https://openfreemap.org), layer names from https://openmaptiles.org/schema/
+// written using the MapLibre style spec: https://maplibre.org/maplibre-style-spec/
 const mapColours = {
   land: "#f4f2ee",
   green: "#e6e7df",
@@ -503,6 +511,7 @@ function makeMapStyle(tilted) {
       paint: { "line-color": mapColours.road, "line-width": roadWidth([[11, 1], [18, 20]]) } }
   ];
 
+  // 3d buildings adapted from https://maplibre.org/maplibre-gl-js/docs/examples/display-buildings-in-3d/
   if (tilted) {
     layers.push({
       id: "buildings", type: "fill-extrusion", source: "osm", "source-layer": "building", minzoom: 14,
@@ -566,6 +575,7 @@ function lineBetween(points) {
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // direction from one point to another (0 = north)
+// based on the bearing formula at https://www.movable-type.co.uk/scripts/latlong.html
 function bearingTo(from, to) {
   const lat1 = from.lat * Math.PI / 180;
   const lat2 = to.lat * Math.PI / 180;
@@ -715,6 +725,7 @@ function recentre(animate = true) {
 }
 
 // shows a dashed line first, then the real route once it loads
+// route service docs: https://project-osrm.org/docs/v5.24.0/api/#route-service
 async function drawRoute() {
   const placeAtStart = target;
   routeFrom = { lat: user.lat, lng: user.lng };
@@ -790,6 +801,7 @@ function updateDistance() {
 }
 
 // keeps updating your position as you move
+// https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/watchPosition
 function startTracking() {
   if (!navigator.geolocation) return;
 
@@ -855,6 +867,7 @@ function checkSignal() {
 // ---------- keep the screen on ----------
 
 // location stops when the screen locks, so keep it on during a trip
+// based on: https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API
 async function keepScreenOn() {
   if (!("wakeLock" in navigator) || wakeLock !== null) return;
   try {
@@ -881,6 +894,7 @@ document.addEventListener("visibilitychange", () => {
 // ---------- compass ----------
 
 // iphones need permission for the compass
+// based on: https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent/requestPermission_static
 function askForCompass() {
   if (typeof DeviceOrientationEvent !== "undefined" &&
       typeof DeviceOrientationEvent.requestPermission === "function") {
@@ -888,6 +902,8 @@ function askForCompass() {
   }
 }
 
+// iphones give webkitCompassHeading, android gives alpha
+// https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent
 function onCompass(event) {
   let heading = null;
   if (typeof event.webkitCompassHeading === "number") {
@@ -954,6 +970,7 @@ function roughDate(year) {
 }
 
 // asks wikidata what type of place it is and how old it is
+// written using https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual
 async function getPlaceFacts(place) {
   const title = place.wiki.replaceAll("_", " ").replaceAll('"', '\\"');
   const query = `
@@ -1118,6 +1135,8 @@ found.addEventListener("keydown", event => {
 // ---------- the story ----------
 
 // 1 -> "1st", 2 -> "2nd", 23 -> "23rd"
+// adapted from jlbruno's ordinal function, explained at
+// https://leancrew.com/all-this/2020/06/ordinal-numerals-and-javascript/
 function ordinal(number) {
   const endings = ["th", "st", "nd", "rd"];
   const lastTwo = number % 100;
@@ -1171,6 +1190,8 @@ function getHistorySection(text) {
 }
 
 // loads the start of the article and its history section
+// uses https://www.mediawiki.org/wiki/Extension:TextExtracts
+// and https://www.mediawiki.org/wiki/Extension:PageImages
 async function loadStory(wikiTitle) {
   const storyBox = document.getElementById("place-story");
   const image = document.getElementById("place-image");
@@ -1228,6 +1249,7 @@ async function loadStory(wikiTitle) {
 }
 
 // looks for an old picture of the place (a caption with an old year in it)
+// wikipedia media list: https://en.wikipedia.org/api/rest_v1/
 async function loadOldPicture(wikiTitle) {
   try {
     const url = "https://en.wikipedia.org/api/rest_v1/page/media-list/" + encodeURIComponent(wikiTitle);
