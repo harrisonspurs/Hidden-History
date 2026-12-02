@@ -96,10 +96,53 @@ button {
 
 /* ---------- home screen ---------- */
 
+/* title at the top, pin in the middle, controls at the bottom where your thumb is */
+.home {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 68px);
+  min-height: calc(100svh - 68px);
+}
+
+.home-pin {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+/* bigger version of the map pin */
+.home-pin .beacon-head {
+  width: 104px;
+  height: 104px;
+  border-width: 6px;
+  font-size: 3.8rem;
+  line-height: 92px;
+}
+
+.home-pin .beacon-pole {
+  width: 6px;
+  height: 120px;
+}
+
+.home-pin .beacon-base {
+  width: 64px;
+  height: 20px;
+  margin-top: -10px;
+}
+
+.home-pin .beacon {
+  animation: bob 3s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% { transform: translateY(-10px); }
+}
+
 .pickers {
   display: flex;
   gap: 8px;
-  margin-top: 48px;
 }
 
 .picker {
@@ -726,6 +769,7 @@ button {
 
 /* turns animations off if the phone is set to reduce motion */
 @media (prefers-reduced-motion: reduce) {
+  .home-pin .beacon,
   .found-seal,
   .found-title,
   .found-text,

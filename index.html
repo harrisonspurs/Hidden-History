@@ -17,48 +17,59 @@
 <body>
   <main class="app">
 
-    <section id="home-screen">
+    <section id="home-screen" class="home">
       <header class="top">
         <h1>Can't think of a name</h1>
         <button id="finds-button" class="pill-link" type="button"></button>
       </header>
 
-      <div class="pickers">
-        <label class="picker">
-          <span class="hidden-label">How are you getting there?</span>
-          <select id="mode-select">
-            <option value="walking">Walk</option>
-            <option value="cycling">Bike</option>
-            <option value="transit">Public transport</option>
-          </select>
-        </label>
-
-        <label class="picker">
-          <span class="hidden-label">What sort of place?</span>
-          <select id="theme-select">
-            <option value="anything">Anything</option>
-            <option value="interesting">Interesting</option>
-            <option value="churches">Churches</option>
-            <option value="pubs">Pubs</option>
-            <option value="memorials">Memorials</option>
-            <option value="houses">Houses</option>
-            <option value="industry">Industry</option>
-          </select>
-        </label>
+      <!-- same ? pin as on the map -->
+      <div class="home-pin" aria-hidden="true">
+        <div class="beacon">
+          <div class="beacon-head">?</div>
+          <div class="beacon-pole"></div>
+          <div class="beacon-base"></div>
+        </div>
       </div>
 
-      <fieldset id="time-choices" class="choices">
-        <legend class="hidden-label">How long have you got, there and back?</legend>
-        <button type="button" data-value="15" aria-pressed="false">15 min</button>
-        <button type="button" data-value="30" aria-pressed="true">30 min</button>
-        <button type="button" data-value="60" aria-pressed="false">1 hr</button>
-      </fieldset>
+      <div class="home-controls">
+        <div class="pickers">
+          <label class="picker">
+            <span class="hidden-label">How are you getting there?</span>
+            <select id="mode-select">
+              <option value="walking">Walk</option>
+              <option value="cycling">Bike</option>
+              <option value="transit">Public transport</option>
+            </select>
+          </label>
 
-      <button id="go-button" class="main-button" type="button">Go</button>
+          <label class="picker">
+            <span class="hidden-label">What sort of place?</span>
+            <select id="theme-select">
+              <option value="anything">Anything</option>
+              <option value="interesting">Interesting</option>
+              <option value="churches">Churches</option>
+              <option value="pubs">Pubs</option>
+              <option value="memorials">Memorials</option>
+              <option value="houses">Houses</option>
+              <option value="industry">Industry</option>
+            </select>
+          </label>
+        </div>
 
-      <div id="status" class="status" role="status" hidden>
-        <p id="status-text"></p>
-        <button id="demo-button" class="text-button" type="button" hidden>Use Manchester instead</button>
+        <fieldset id="time-choices" class="choices">
+          <legend class="hidden-label">How long have you got, there and back?</legend>
+          <button type="button" data-value="15" aria-pressed="false">15 min</button>
+          <button type="button" data-value="30" aria-pressed="true">30 min</button>
+          <button type="button" data-value="60" aria-pressed="false">1 hr</button>
+        </fieldset>
+
+        <button id="go-button" class="main-button" type="button">Go</button>
+
+        <div id="status" class="status" role="status" hidden>
+          <p id="status-text"></p>
+          <button id="demo-button" class="text-button" type="button" hidden>Use Manchester instead</button>
+        </div>
       </div>
     </section>
 
