@@ -675,6 +675,7 @@ function createMap() {
   map.on("pitchstart", stopFollowing);
 
   // your dot + a cone for which way you're facing
+  // rotationAlignment from https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MarkerOptions/
   const you = document.createElement("div");
   you.className = "you";
   you.innerHTML = '<div class="you-cone"></div><div class="you-dot"></div>';
@@ -746,6 +747,7 @@ async function showHunt() {
 
   if (fromHome && !reduceMotion.matches) {
     // fade out home and fly down into the trip
+    // based on: https://maplibre.org/maplibre-gl-js/docs/examples/fly-to-a-location/
     huntScreen.classList.add("arriving");
     homeScreen.classList.add("leaving");
     following = true;
