@@ -724,6 +724,14 @@ button {
   background: #f4f2ee;
 }
 
+.finds-map canvas {
+  transition: opacity 400ms;
+}
+
+.finds-map.loading canvas {
+  opacity: 0;
+}
+
 .pin-found {
   width: 20px;
   height: 20px;

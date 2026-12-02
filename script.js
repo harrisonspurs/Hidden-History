@@ -1124,9 +1124,11 @@ async function startClues(place) {
   }
 
   // first clue halfway there, second near the end
-  const halfway = Math.max(tripMetres * 0.5, 250);
+  // (on short trips the 2nd clue comes later so they don't both show at the start)
+  const halfway = tripMetres * 0.5;
+  const nearlyThere = Math.min(lastClueDistance, halfway * 0.5);
   if (kindClue) clues.push({ text: kindClue, unlockAt: halfway, shown: false });
-  if (ageClue) clues.push({ text: ageClue, unlockAt: lastClueDistance, shown: false });
+  if (ageClue) clues.push({ text: ageClue, unlockAt: nearlyThere, shown: false });
 
   checkClues(getDistance(user.lat, user.lng, target.lat, target.lng));
 }
@@ -1402,6 +1404,10 @@ function showFindsMap(finds) {
     findsMap.touchZoomRotate.disableRotation();
     findsMap.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
     findsMap.on("load", () => foldCredits(findsMap));
+
+    // fade the map in once it's loaded instead of showing an empty box
+    mapBox.classList.add("loading");
+    findsMap.once("idle", () => mapBox.classList.remove("loading"));
   }
 
   findsMap.resize();
