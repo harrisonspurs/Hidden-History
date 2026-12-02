@@ -96,7 +96,7 @@ button {
 
 /* ---------- home screen ---------- */
 
-/* title at the top, pin in the middle, controls at the bottom where your thumb is */
+/* buttons at the bottom so they're easy to reach */
 .home {
   position: relative;
   z-index: 1;
@@ -107,7 +107,7 @@ button {
   min-height: calc(100svh - 68px);
 }
 
-/* white fade over the map, stronger at the top and bottom so the text is easy to read */
+/* fades the map out so the text is readable */
 .home::before {
   content: "";
   position: fixed;
@@ -121,7 +121,7 @@ button {
   );
 }
 
-/* home screen fading out as the map flies into the trip */
+/* fades out when the trip starts */
 .home.leaving {
   opacity: 0;
 }
@@ -249,7 +249,7 @@ button {
   cursor: wait;
 }
 
-/* Go button while searching: a bar slides back and forth under the text */
+/* loading bar on the go button */
 .main-button.loading {
   position: relative;
   opacity: 1;
@@ -332,7 +332,7 @@ button {
   background: #f4f2ee;
 }
 
-/* on the home screen the trip map sits behind, with its boxes hidden */
+/* map behind the home screen, boxes hidden */
 .hunt.preview {
   z-index: 0;
   pointer-events: none;
@@ -554,7 +554,7 @@ button {
   font-weight: 600;
 }
 
-/* your dot and the cone showing which way you're facing */
+/* your dot and direction cone */
 .you {
   position: relative;
   width: 22px;
@@ -865,7 +865,7 @@ button {
   to   { transform: scale(1);   opacity: 1; }
 }
 
-/* turns animations off if the phone is set to reduce motion */
+/* no animations if reduce motion is on */
 @media (prefers-reduced-motion: reduce) {
   .home-pin .beacon,
   .main-button.loading::after,

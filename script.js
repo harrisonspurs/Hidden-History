@@ -138,7 +138,7 @@ function showScreen(screen) {
   findsScreen.hidden = true;
   screen.hidden = false;
 
-  // the trip map also sits faded behind the home screen
+  // keep the map showing behind the home screen
   const onHome = screen === homeScreen;
   huntScreen.classList.toggle("preview", onHome);
   if (onHome) huntScreen.hidden = false;
@@ -146,7 +146,7 @@ function showScreen(screen) {
   window.scrollTo(0, 0);
 }
 
-// while searching, the Go button shows what's happening with a moving bar
+// changes the go button text while it's searching
 function setLoading(message) {
   goButton.disabled = message !== "";
   goButton.classList.toggle("loading", message !== "");
@@ -613,7 +613,7 @@ function getZoom() {
   return Math.min(17.6, Math.max(14.4, zoom));
 }
 
-// one map is used for both the home screen and the trip, so it can fly between them
+// same map for home and the trip so it can fly between them
 function createMap() {
   const start = getHomeSpot();
   map = new maplibregl.Map({
@@ -658,14 +658,14 @@ function createMap() {
   map.on("rotatestart", stopFollowing);
   map.on("pitchstart", stopFollowing);
 
-  // your dot, with a cone showing which way the phone points (like google maps)
+  // your dot + a cone for which way you're facing
   const you = document.createElement("div");
   you.className = "you";
   you.innerHTML = '<div class="you-cone"></div><div class="you-dot"></div>';
   userMarker = new maplibregl.Marker({ element: you, rotationAlignment: "map", pitchAlignment: "viewport" })
     .setLngLat([start.lng, start.lat]);
 
-  // the mystery place: an orange ? on a pole so it shows above buildings
+  // the ? pin. on a pole so buildings don't hide it
   const beacon = document.createElement("div");
   beacon.className = "beacon";
   beacon.setAttribute("role", "img");
@@ -678,12 +678,12 @@ function createMap() {
   startSpin();
 }
 
-// home screen map: where your last trip started, or manchester before you've shared location
+// where the home map starts: last trip, or manchester if there isn't one
 function getHomeSpot() {
   return JSON.parse(localStorage.getItem("lastStart")) || demoLocation;
 }
 
-// slowly turns the map behind the home screen
+// slowly spins the home map
 function startSpin() {
   spinning = true;
   spinHomeMap();
@@ -707,7 +707,7 @@ async function showHunt() {
   if (map === null) createMap();
   const fromHome = !homeScreen.hidden;
 
-  // fill in the trip boxes first so the map knows how much space they take
+  // fill in the boxes first so the map knows how big they are
   const transitLink = document.getElementById("transit-link");
   transitLink.hidden = mode !== "transit";
   transitLink.href = "https://www.google.com/maps/dir/?api=1&travelmode=transit" +
@@ -729,7 +729,7 @@ async function showHunt() {
   drawRoute();
 
   if (fromHome && !reduceMotion.matches) {
-    // fade the home screen away and fly down from the home map into the trip
+    // fade out home and fly down into the trip
     huntScreen.classList.add("arriving");
     homeScreen.classList.add("leaving");
     following = true;
@@ -755,7 +755,7 @@ function fitMapPadding() {
   map.setPadding({ top: Math.round(height * 0.42), bottom: bottom, left: 0, right: 0 });
 }
 
-// works out the map view, zooming out until the ? isn't hidden behind the top boxes
+// zooms out a bit if the ? is stuck behind the top boxes
 function getCamera() {
   const camera = { center: [user.lng, user.lat], zoom: getZoom(), bearing: getFacing(), pitch: mapTilt };
 
@@ -976,7 +976,7 @@ function onCompass(event) {
 
   compassHeading = heading;
 
-  // point the cone on your dot the way the phone faces
+  // turn the cone
   if (userMarker !== null) {
     userMarker.getElement().classList.add("has-heading");
     userMarker.setRotation(heading);
@@ -1477,7 +1477,7 @@ function goHome() {
   showHomeSummary();
   showScreen(homeScreen);
 
-  // take the trip off the map and zoom back out behind the home screen
+  // clear the trip off the map and zoom back out
   if (map === null) return;
   userMarker.remove();
   beaconMarker.remove();
@@ -1486,7 +1486,7 @@ function goHome() {
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
   const spot = user || getHomeSpot();
   map.easeTo({ center: [spot.lng, spot.lat], zoom: 15.6, pitch: mapTilt, duration: 1000 });
-  spinning = true; // starts turning again once it's zoomed out
+  spinning = true; // spins again once it's zoomed out
 }
 
 document.getElementById("back-button").addEventListener("click", goHome);
@@ -1503,7 +1503,6 @@ document.getElementById("story-finds-button").addEventListener("click", showFind
 
 showHomeSummary();
 
-// start on the home screen, with the map faded behind it
-// (the screen is shown first so the map knows how big it is)
+// show home first so the map gets the right size
 showScreen(homeScreen);
 if (typeof maplibregl !== "undefined") createMap();
