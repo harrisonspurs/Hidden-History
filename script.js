@@ -1018,6 +1018,7 @@ const kindWords = [
   "cathedral", "church", "chapel", "abbey", "priory", "synagogue", "mosque", "temple",
   "public house", "pub", "inn", "tavern", "brewery",
   "cenotaph", "memorial", "statue", "monument", "sculpture",
+  "opera house", "town hall", "playhouse", // before "hall" and "house" so these win
   "castle", "manor", "hall", "house", "villa", "terrace",
   "mill", "warehouse", "canal", "railway station", "viaduct", "bridge", "factory", "dock",
   "library", "theatre", "cinema", "museum", "baths", "park", "fort", "cemetery",
