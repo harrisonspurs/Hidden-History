@@ -58,6 +58,7 @@ let tripMetres = 0;
 let showingWiki = "";
 
 let map = null;
+let spinning = false;
 let mapReady = null;
 let userMarker = null;
 let beaconMarker = null;
@@ -136,6 +137,12 @@ function showScreen(screen) {
   storyScreen.hidden = true;
   findsScreen.hidden = true;
   screen.hidden = false;
+
+  // the trip map also sits faded behind the home screen
+  const onHome = screen === homeScreen;
+  huntScreen.classList.toggle("preview", onHome);
+  if (onHome) huntScreen.hidden = false;
+
   window.scrollTo(0, 0);
 }
 
@@ -399,6 +406,7 @@ function findSomewhere() {
   navigator.geolocation.getCurrentPosition(
     position => {
       user = { lat: position.coords.latitude, lng: position.coords.longitude };
+      localStorage.setItem("lastStart", JSON.stringify(user));
       startTrip();
     },
     error => {
@@ -605,14 +613,16 @@ function getZoom() {
   return Math.min(17.6, Math.max(14.4, zoom));
 }
 
-function createHuntMap() {
+// one map is used for both the home screen and the trip, so it can fly between them
+function createMap() {
+  const start = getHomeSpot();
   map = new maplibregl.Map({
     container: "map",
     style: makeMapStyle(true),
-    center: [user.lng, user.lat],
-    zoom: 16.5,
+    center: [start.lng, start.lat],
+    zoom: 16,
     pitch: mapTilt,
-    bearing: bearingTo(user, target),
+    bearing: 0,
     maxPitch: 70,
     attributionControl: false
   });
@@ -653,8 +663,7 @@ function createHuntMap() {
   you.className = "you";
   you.innerHTML = '<div class="you-cone"></div><div class="you-dot"></div>';
   userMarker = new maplibregl.Marker({ element: you, rotationAlignment: "map", pitchAlignment: "viewport" })
-    .setLngLat([user.lng, user.lat])
-    .addTo(map);
+    .setLngLat([start.lng, start.lat]);
 
   // the mystery place: an orange ? on a pole so it shows above buildings
   const beacon = document.createElement("div");
@@ -663,26 +672,42 @@ function createHuntMap() {
   beacon.setAttribute("aria-label", "The mystery place");
   beacon.innerHTML = '<span class="beacon-head" aria-hidden="true">?</span><span class="beacon-pole"></span><span class="beacon-base"></span>';
   beaconMarker = new maplibregl.Marker({ element: beacon, anchor: "bottom" })
-    .setLngLat([target.lng, target.lat]).addTo(map);
+    .setLngLat([start.lng, start.lat]);
+
+  map.on("moveend", spinHomeMap);
+  startSpin();
 }
 
-function showHunt() {
-  showScreen(huntScreen);
+// home screen map: where your last trip started, or manchester before you've shared location
+function getHomeSpot() {
+  return JSON.parse(localStorage.getItem("lastStart")) || demoLocation;
+}
 
-  if (map === null) {
-    createHuntMap();
-  }
+// slowly turns the map behind the home screen
+function startSpin() {
+  spinning = true;
+  spinHomeMap();
+}
 
-  // the map was hidden so it needs resizing
-  map.resize();
-  fitMapPadding();
+function spinHomeMap() {
+  if (!spinning || reduceMotion.matches) return;
+  map.easeTo({ bearing: map.getBearing() + 45, duration: 15000, easing: t => t });
+}
 
-  userMarker.setLngLat([user.lng, user.lat]);
-  beaconMarker.setLngLat([target.lng, target.lat]);
-  recentre(false);
-  drawRoute();
+function stopSpin() {
+  spinning = false;
+  map.stop();
+}
 
-  // public transport opens google maps
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function showHunt() {
+  if (map === null) createMap();
+  const fromHome = !homeScreen.hidden;
+
+  // fill in the trip boxes first so the map knows how much space they take
   const transitLink = document.getElementById("transit-link");
   transitLink.hidden = mode !== "transit";
   transitLink.href = "https://www.google.com/maps/dir/?api=1&travelmode=transit" +
@@ -695,6 +720,29 @@ function showHunt() {
   setLive("waiting");
   startClues(target);
   updateDistance();
+
+  stopSpin();
+  userMarker.setLngLat([user.lng, user.lat]).addTo(map);
+  beaconMarker.setLngLat([target.lng, target.lat]).addTo(map);
+  fitMapPadding();
+  drawRoute();
+
+  if (fromHome && !reduceMotion.matches) {
+    // fade the home screen away and fly down from the home map into the trip
+    huntScreen.classList.add("arriving");
+    homeScreen.classList.add("leaving");
+    following = true;
+    document.getElementById("recentre-button").hidden = true;
+    map.flyTo({ ...getCamera(), duration: 2200 });
+    await wait(400);
+    homeScreen.classList.remove("leaving");
+    showScreen(huntScreen);
+    map.once("moveend", () => huntScreen.classList.remove("arriving"));
+  } else {
+    showScreen(huntScreen);
+    recentre(false);
+  }
+
   startTracking();
   keepScreenOn();
 }
@@ -935,7 +983,7 @@ function onCompass(event) {
 
   // don't turn the map too often
   const now = Date.now();
-  if (!following || map === null || huntScreen.hidden || now - lastTurn < 400) return;
+  if (!following || map === null || huntScreen.hidden || huntScreen.classList.contains("preview") || now - lastTurn < 400) return;
   const change = Math.abs(((map.getBearing() - heading + 540) % 360) - 180);
   if (change < 8) return;
 
@@ -1419,7 +1467,7 @@ document.getElementById("test-arrive").hidden = !new URLSearchParams(location.se
 
 // resize the map if the phone is turned
 window.addEventListener("resize", () => {
-  if (map !== null && !huntScreen.hidden) fitMapPadding();
+  if (map !== null && !huntScreen.hidden && !huntScreen.classList.contains("preview")) fitMapPadding();
 });
 
 function goHome() {
@@ -1427,6 +1475,17 @@ function goHome() {
   setStatus("");
   showHomeSummary();
   showScreen(homeScreen);
+
+  // take the trip off the map and zoom back out behind the home screen
+  if (map === null) return;
+  userMarker.remove();
+  beaconMarker.remove();
+  map.getSource("route")?.setData(lineBetween([]));
+  map.getSource("route-guess")?.setData(lineBetween([]));
+  map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+  const spot = user || getHomeSpot();
+  map.easeTo({ center: [spot.lng, spot.lat], zoom: 16, pitch: mapTilt, duration: 1000 });
+  spinning = true; // starts turning again once it's zoomed out
 }
 
 document.getElementById("back-button").addEventListener("click", goHome);
@@ -1442,3 +1501,7 @@ document.getElementById("finds-button").addEventListener("click", showFinds);
 document.getElementById("story-finds-button").addEventListener("click", showFinds);
 
 showHomeSummary();
+
+// start on the home screen, with the map faded behind it
+if (typeof maplibregl !== "undefined") createMap();
+showScreen(homeScreen);

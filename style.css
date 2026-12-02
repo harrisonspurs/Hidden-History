@@ -98,10 +98,32 @@ button {
 
 /* title at the top, pin in the middle, controls at the bottom where your thumb is */
 .home {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
+  transition: opacity 400ms;
   min-height: calc(100vh - 68px);
   min-height: calc(100svh - 68px);
+}
+
+/* white fade over the map, stronger at the top and bottom so the text is easy to read */
+.home::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    var(--white) 12%,
+    rgba(255, 255, 255, 0.45) 35%,
+    rgba(255, 255, 255, 0.45) 55%,
+    var(--white) 80%
+  );
+}
+
+/* home screen fading out as the map flies into the trip */
+.home.leaving {
+  opacity: 0;
 }
 
 .home-pin {
@@ -308,6 +330,28 @@ button {
   inset: 0;
   z-index: 10;
   background: #f4f2ee;
+}
+
+/* on the home screen the trip map sits behind, with its boxes hidden */
+.hunt.preview {
+  z-index: 0;
+  pointer-events: none;
+}
+
+.hunt-top,
+.hunt-bottom {
+  transition: opacity 500ms;
+}
+
+.hunt.preview .hunt-top,
+.hunt.preview .hunt-bottom {
+  visibility: hidden;
+}
+
+.hunt.arriving .hunt-top,
+.hunt.arriving .hunt-bottom {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .hunt-map {
