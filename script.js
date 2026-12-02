@@ -139,6 +139,14 @@ function showScreen(screen) {
   window.scrollTo(0, 0);
 }
 
+// while searching, the Go button shows what's happening with a moving bar
+function setLoading(message) {
+  goButton.disabled = message !== "";
+  goButton.classList.toggle("loading", message !== "");
+  homeScreen.classList.toggle("searching", message !== "");
+  goButton.textContent = message || "Go";
+}
+
 function setStatus(message, offerDemo = false) {
   statusText.textContent = message;
   statusBox.hidden = message === "";
@@ -385,8 +393,8 @@ function findSomewhere() {
     return;
   }
 
-  goButton.disabled = true;
-  setStatus("Finding you...");
+  setStatus("");
+  setLoading("Finding you");
 
   navigator.geolocation.getCurrentPosition(
     position => {
@@ -394,7 +402,7 @@ function findSomewhere() {
       startTrip();
     },
     error => {
-      goButton.disabled = false;
+      setLoading("");
       if (error.code === error.PERMISSION_DENIED) {
         setStatus("Location is off. Turn it on in your browser settings.", true);
       } else {
@@ -406,8 +414,8 @@ function findSomewhere() {
 }
 
 async function startTrip() {
-  goButton.disabled = true;
-  setStatus("Searching...");
+  setStatus("");
+  setLoading("Looking for places with a past");
 
   const result = await findPlaces(user, getMaxDistance());
   searchFailed = result.failed;
@@ -421,7 +429,7 @@ async function startTrip() {
   }
 
   skipped = [];
-  goButton.disabled = false;
+  setLoading("");
   chooseTarget();
 }
 
@@ -640,9 +648,13 @@ function createHuntMap() {
   map.on("rotatestart", stopFollowing);
   map.on("pitchstart", stopFollowing);
 
-  const youDot = document.createElement("div");
-  youDot.className = "you-dot";
-  userMarker = new maplibregl.Marker({ element: youDot }).setLngLat([user.lng, user.lat]).addTo(map);
+  // your dot, with a cone showing which way the phone points (like google maps)
+  const you = document.createElement("div");
+  you.className = "you";
+  you.innerHTML = '<div class="you-cone"></div><div class="you-dot"></div>';
+  userMarker = new maplibregl.Marker({ element: you, rotationAlignment: "map", pitchAlignment: "viewport" })
+    .setLngLat([user.lng, user.lat])
+    .addTo(map);
 
   // the mystery place: an orange ? on a pole so it shows above buildings
   const beacon = document.createElement("div");
@@ -914,6 +926,12 @@ function onCompass(event) {
   if (heading === null) return;
 
   compassHeading = heading;
+
+  // point the cone on your dot the way the phone faces
+  if (userMarker !== null) {
+    userMarker.getElement().classList.add("has-heading");
+    userMarker.setRotation(heading);
+  }
 
   // don't turn the map too often
   const now = Date.now();

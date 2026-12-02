@@ -227,6 +227,36 @@ button {
   cursor: wait;
 }
 
+/* Go button while searching: a bar slides back and forth under the text */
+.main-button.loading {
+  position: relative;
+  opacity: 1;
+  font-size: 1rem;
+}
+
+.main-button.loading::after {
+  content: "";
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  bottom: 9px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(var(--bright), var(--bright)) no-repeat, rgba(255, 255, 255, 0.18);
+  background-size: 35% 100%, auto;
+  animation: loading-bar 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes loading-bar {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 100% 0, 0 0; }
+}
+
+/* the pin bounces faster while searching */
+.searching .home-pin .beacon {
+  animation-duration: 0.8s;
+}
+
 .grey-button {
   flex: 1;
   min-height: 48px;
@@ -480,7 +510,31 @@ button {
   font-weight: 600;
 }
 
+/* your dot and the cone showing which way you're facing */
+.you {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+
+.you-cone {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 90px;
+  height: 80px;
+  margin-left: -45px;
+  background: radial-gradient(circle at 50% 100%, rgba(17, 17, 17, 0.45), rgba(17, 17, 17, 0) 75%);
+  clip-path: polygon(50% 100%, 5% 0, 95% 0);
+}
+
+.has-heading .you-cone {
+  display: block;
+}
+
 .you-dot {
+  position: relative;
   width: 22px;
   height: 22px;
   border: 4px solid var(--white);
@@ -770,6 +824,7 @@ button {
 /* turns animations off if the phone is set to reduce motion */
 @media (prefers-reduced-motion: reduce) {
   .home-pin .beacon,
+  .main-button.loading::after,
   .found-seal,
   .found-title,
   .found-text,
