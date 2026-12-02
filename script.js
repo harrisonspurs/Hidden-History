@@ -620,7 +620,7 @@ function createMap() {
     container: "map",
     style: makeMapStyle(true),
     center: [start.lng, start.lat],
-    zoom: 16,
+    zoom: 15.6,
     pitch: mapTilt,
     bearing: 0,
     maxPitch: 70,
@@ -722,6 +722,7 @@ async function showHunt() {
   updateDistance();
 
   stopSpin();
+  map.resize();
   userMarker.setLngLat([user.lng, user.lat]).addTo(map);
   beaconMarker.setLngLat([target.lng, target.lat]).addTo(map);
   fitMapPadding();
@@ -1484,7 +1485,7 @@ function goHome() {
   map.getSource("route-guess")?.setData(lineBetween([]));
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
   const spot = user || getHomeSpot();
-  map.easeTo({ center: [spot.lng, spot.lat], zoom: 16, pitch: mapTilt, duration: 1000 });
+  map.easeTo({ center: [spot.lng, spot.lat], zoom: 15.6, pitch: mapTilt, duration: 1000 });
   spinning = true; // starts turning again once it's zoomed out
 }
 
@@ -1503,5 +1504,6 @@ document.getElementById("story-finds-button").addEventListener("click", showFind
 showHomeSummary();
 
 // start on the home screen, with the map faded behind it
-if (typeof maplibregl !== "undefined") createMap();
+// (the screen is shown first so the map knows how big it is)
 showScreen(homeScreen);
+if (typeof maplibregl !== "undefined") createMap();
