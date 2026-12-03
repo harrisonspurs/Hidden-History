@@ -10,10 +10,10 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
 
-  <!-- ?v=13 so phones get the new files not old cached ones -->
-  <link rel="stylesheet" href="style.css?v=13">
-  <script src="places.js?v=13" defer></script>
-  <script src="script.js?v=13" defer></script>
+  <!-- ?v=14 so phones get the new files not old cached ones -->
+  <link rel="stylesheet" href="style.css?v=14">
+  <script src="places.js?v=14" defer></script>
+  <script src="script.js?v=14" defer></script>
 </head>
 <body>
   <main class="app">
@@ -129,6 +129,8 @@
 
       <button id="listen-button" class="listen-button" type="button" hidden>Listen</button>
 
+      <p id="place-note" class="quiet place-note" hidden>This story is about people being hurt or killed.</p>
+
       <div id="place-story" class="story"></div>
 
       <figure id="old-view" class="old-view" hidden>
@@ -165,6 +167,8 @@
       <div id="finds-map" class="finds-map"></div>
 
       <ul id="finds-list" class="finds-list"></ul>
+
+      <p class="quiet privacy">Your location is only used to find places near you. It's sent to Wikipedia, Wikidata and OpenStreetMap to search and draw routes, and isn't saved anywhere except on this phone. Your finds stay on this phone too.</p>
     </section>
 
   </main>

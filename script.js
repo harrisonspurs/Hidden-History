@@ -1392,7 +1392,9 @@ function showFound() {
   appBox.inert = true;
   themeColour.content = "#ff4d2e";
 
-  if (navigator.vibrate) navigator.vibrate([90, 70, 180]);
+  // no happy buzz at places where people died
+  const sad = hasAnyWord(target.name + " " + (target.description || ""), sadWords);
+  if (navigator.vibrate && !sad) navigator.vibrate([90, 70, 180]);
 
   document.getElementById("found-title").focus();
 }
@@ -1432,8 +1434,14 @@ function ordinal(number) {
   return number + (endings[(lastTwo - 20) % 10] || endings[lastTwo] || endings[0]);
 }
 
+// words that mean a story is about people dying or getting hurt
+// ("died" isn't in here because loads of normal stories say "the owner died in 1850")
+const sadWords = ["massacre", "bombing", "attack", "killed", "murder", "disaster",
+                  "explosion", "riot", "shooting", "execution", "deaths"];
+
 function showStory(place) {
   showingWiki = place.wiki;
+  document.getElementById("place-note").hidden = true;
   document.getElementById("carry-on-button").hidden = true;
 
   document.getElementById("place-name").textContent = place.name;
@@ -1599,6 +1607,9 @@ async function loadStory(wikiTitle) {
     }
 
     storyBox.replaceChildren(...parts);
+
+    // give a heads up before a sad story, instead of it being a surprise
+    document.getElementById("place-note").hidden = !hasAnyWord(openingParagraphs.join(" "), sadWords);
 
     if (page.thumbnail && image.hidden) {
       image.src = page.thumbnail.source;

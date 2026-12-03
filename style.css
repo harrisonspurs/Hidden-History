@@ -733,6 +733,14 @@ button {
   font-weight: 600;
 }
 
+/* heads up on sad stories */
+.place-note {
+  margin-top: 16px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--grey);
+}
+
 /* listen button on the story */
 .listen-button {
   margin-top: 16px;
@@ -879,6 +887,11 @@ button {
   background: none;
   font-weight: 600;
   text-align: left;
+}
+
+.privacy {
+  margin-top: 32px;
+  line-height: 1.5;
 }
 
 .finds-list .quiet {
