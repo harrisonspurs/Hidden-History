@@ -2,7 +2,9 @@
 
 Pick how long you've got and the app sends you to a place nearby with a past, or a piece of street art. You don't find out what it is until you get there.
 
-Live site: https://harrisonspurs.github.io/Hidden-History/
+Live site (AWS Amplify): https://detour.amplify.app
+
+Also on GitHub Pages: https://harrisonspurs.github.io/Hidden-History/
 
 ## How to run it
 
@@ -16,7 +18,18 @@ Location only works on `localhost` or `https`, so opening the file directly (dou
 
 ## How to deploy it
 
-Upload the files to any static web host that uses `https` (for example GitHub Pages or AWS Amplify). `index.html` needs to be at the top level.
+It needs `https`, because phones only share your location with secure sites. Both live versions update by themselves when `main` changes on GitHub.
+
+**AWS Amplify (how the main live site is set up)**
+
+1. In the AWS console open Amplify and choose Create app, then GitHub.
+2. Let Amplify see this repo and pick the `main` branch.
+3. Build settings: no install command, build command `echo "no build step"`, output directory `.` (there's nothing to build).
+4. Create and deploy. Amplify gives you an `https` link and redeploys on every push.
+
+**GitHub Pages**
+
+Repo Settings, Pages, deploy from the `main` branch, root folder.
 
 ## Files
 
