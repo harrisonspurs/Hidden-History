@@ -10,10 +10,10 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
 
-  <!-- ?v=11 so phones get the new files not old cached ones -->
-  <link rel="stylesheet" href="style.css?v=11">
-  <script src="places.js?v=11" defer></script>
-  <script src="script.js?v=11" defer></script>
+  <!-- ?v=13 so phones get the new files not old cached ones -->
+  <link rel="stylesheet" href="style.css?v=13">
+  <script src="places.js?v=13" defer></script>
+  <script src="script.js?v=13" defer></script>
 </head>
 <body>
   <main class="app">
@@ -58,6 +58,14 @@
             </select>
           </label>
         </div>
+
+        <!-- optional: where you're heading, so it finds something on the way -->
+        <form id="where-form" class="where">
+          <label class="hidden-label" for="where-input">Going somewhere?</label>
+          <input id="where-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Going somewhere? (optional)">
+          <button id="where-clear" class="where-clear" type="button" aria-label="Clear" hidden>&times;</button>
+        </form>
+        <div id="where-results" class="where-results" hidden></div>
 
         <fieldset id="time-choices" class="choices">
           <legend class="hidden-label">How long to get there?</legend>
@@ -130,6 +138,7 @@
 
       <a id="place-source" class="text-button" target="_blank" rel="noopener">From Wikipedia. Read more</a>
 
+      <button id="carry-on-button" class="main-button" type="button" hidden></button>
       <button id="again-button" class="main-button" type="button">Next place</button>
 
       <div class="button-row">

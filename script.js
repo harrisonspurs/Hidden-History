@@ -66,12 +66,14 @@ let searchFailed = false;
 let pickProblem = "";
 let tripMetres = 0;
 let showingWiki = "";
+let destination = null;
 
 let map = null;
 let spinning = false;
 let mapReady = null;
 let userMarker = null;
 let beaconMarker = null;
+let destMarker = null;
 let routeFor = null;
 let routeFrom = null;
 let routePoints = [];
@@ -465,6 +467,41 @@ function matchesTheme(place) {
   return hasAnyWord(place.name + " " + place.description, themes[theme]);
 }
 
+// ---------- on the way somewhere ----------
+
+function halfway(a, b) {
+  return { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
+}
+
+function directMetres() {
+  return getDistance(user.lat, user.lng, destination.lat, destination.lng);
+}
+
+// how much further you walk if you go via the place instead of straight there
+function extraMetres(place) {
+  return place.distance + getDistance(place.lat, place.lng, destination.lat, destination.lng) - directMetres();
+}
+
+// picks one of the places that adds the least extra walking
+function pickOnTheWay(options, finds) {
+  const onTheWay = options.filter(place => {
+    const toDestination = getDistance(place.lat, place.lng, destination.lat, destination.lng);
+    return place.distance > arriveDistance && toDestination > arriveDistance &&
+      extraMetres(place) <= Math.max(1000, directMetres() * 0.5);
+  });
+  const fresh = onTheWay.filter(matchesTheme).filter(place => {
+    return !finds.some(find => find.wiki === place.wiki) && !skipped.includes(place.wiki);
+  });
+
+  if (fresh.length === 0) {
+    pickProblem = searchFailed ? "No connection, and nothing saved is on the way." : "Nothing on the way. Try Anything.";
+    return null;
+  }
+
+  const best = fresh.sort((a, b) => extraMetres(a) - extraMetres(b)).slice(0, 5);
+  return best[Math.floor(Math.random() * best.length)];
+}
+
 function pickPlace() {
   const maxDistance = getMaxDistance();
   const finds = getFinds();
@@ -472,6 +509,8 @@ function pickPlace() {
   const options = nearbyPlaces.map(place => {
     return { ...place, distance: getDistance(user.lat, user.lng, place.lat, place.lng) };
   });
+
+  if (destination !== null) return pickOnTheWay(options, finds);
 
   const inRange = options.filter(place => place.distance <= maxDistance && place.distance > arriveDistance);
   const rightKind = inRange.filter(matchesTheme);
@@ -538,7 +577,10 @@ async function startTrip() {
   setStatus("");
   setLoading("Looking for places with a past");
 
-  const result = await findPlaces(user, getMaxDistance());
+  // heading somewhere: search the area between you and there
+  const result = destination === null
+    ? await findPlaces(user, getMaxDistance())
+    : await findPlaces(halfway(user, destination), Math.min(directMetres() / 2 + 500, 10000));
   searchFailed = result.failed;
 
   // backup places plus the ones found online
@@ -748,6 +790,12 @@ function createMap() {
       // the route line, plus a dashed straight line for when there's no route
       map.addSource("route", { type: "geojson", data: lineBetween([]) });
       map.addSource("route-guess", { type: "geojson", data: lineBetween([]) });
+      // grey line for the rest of the way to where you're heading
+      map.addSource("onward", { type: "geojson", data: lineBetween([]) });
+      map.addLayer({ id: "onward", type: "line", source: "onward",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#9a9a9a", "line-width": 5 } });
+
       map.addLayer({ id: "route-edge", type: "line", source: "route",
         layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": "#ffffff", "line-width": 12 } });
@@ -787,6 +835,11 @@ function createMap() {
   beacon.innerHTML = '<span class="beacon-head" aria-hidden="true">?</span><span class="beacon-pole"></span><span class="beacon-base"></span>';
   beaconMarker = new maplibregl.Marker({ element: beacon, anchor: "bottom" })
     .setLngLat([start.lng, start.lat]);
+
+  // where you're heading, if you said
+  const destDot = document.createElement("div");
+  destDot.className = "dest-dot";
+  destMarker = new maplibregl.Marker({ element: destDot }).setLngLat([start.lng, start.lat]);
 
   map.on("moveend", spinHomeMap);
   startSpin();
@@ -839,6 +892,18 @@ async function showHunt() {
   map.resize();
   userMarker.setLngLat([user.lng, user.lat]).addTo(map);
   beaconMarker.setLngLat([target.lng, target.lat]).addTo(map);
+
+  // last bit of the walk: black pin, no skipping
+  const lastBit = Boolean(target.isDestination);
+  beaconMarker.getElement().classList.toggle("beacon-end", lastBit);
+  beaconMarker.getElement().querySelector(".beacon-head").textContent = lastBit ? "✓" : "?";
+  document.getElementById("skip-button").hidden = lastBit;
+
+  if (destination !== null) {
+    destMarker.setLngLat([destination.lng, destination.lat]).addTo(map);
+  } else {
+    destMarker.remove();
+  }
   fitMapPadding();
   drawRoute();
 
@@ -919,6 +984,7 @@ async function drawRoute() {
   }
   routeFor = target;
 
+  drawOnward(placeAtStart);
   if (mode === "transit") return;
 
   try {
@@ -943,6 +1009,22 @@ async function drawRoute() {
     routeTime.textContent = routeMinutes + " min " + (mode === "cycling" ? "by bike" : "walk");
   } catch (error) {
     if (target === placeAtStart) routeTime.textContent = "No route. Head for the ?";
+  }
+}
+
+// grey route from the place on to where you're heading
+async function drawOnward(place) {
+  map.getSource("onward").setData(lineBetween([]));
+  if (destination === null || place.isDestination || mode === "transit") return;
+
+  try {
+    const url = routeServers[mode] +
+      place.lng + "," + place.lat + ";" + destination.lng + "," + destination.lat +
+      "?overview=full&geometries=geojson";
+    const data = await (await fetch(url)).json();
+    if (target === place) map.getSource("onward").setData(lineBetween(data.routes[0].geometry.coordinates));
+  } catch (error) {
+    // no grey line then, not a big deal
   }
 }
 
@@ -1199,6 +1281,7 @@ async function getPlaceFacts(place) {
 async function startClues(place) {
   clues = [];
   showClues();
+  if (place.isDestination) return;
 
   const happened = !place.art && hasAnyWord(place.description + " " + place.name, themes.interesting);
 
@@ -1277,11 +1360,26 @@ function showClues() {
 
 function arrive() {
   stopTracking();
+
+  // made it to where you were heading
+  if (target.isDestination) {
+    const name = destination.name;
+    clearDestination();
+    goHome();
+    setStatus("You made it to " + name + ".");
+    return;
+  }
+
   saveFind(target, tripMetres);
 
   // load the story behind the "you found it" screen
   showStory(getFinds().find(f => f.wiki === target.wiki));
   showFound();
+
+  // offer to carry on to where you're heading
+  const carryOn = document.getElementById("carry-on-button");
+  carryOn.hidden = destination === null;
+  if (destination !== null) carryOn.textContent = "Carry on to " + destination.name;
 }
 
 const found = document.getElementById("found");
@@ -1336,6 +1434,7 @@ function ordinal(number) {
 
 function showStory(place) {
   showingWiki = place.wiki;
+  document.getElementById("carry-on-button").hidden = true;
 
   document.getElementById("place-name").textContent = place.name;
 
@@ -1683,6 +1782,8 @@ function goHome() {
   beaconMarker.remove();
   map.getSource("route")?.setData(lineBetween([]));
   map.getSource("route-guess")?.setData(lineBetween([]));
+  map.getSource("onward")?.setData(lineBetween([]));
+  destMarker.remove();
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
   const spot = user || getHomeSpot();
   map.easeTo({ center: [spot.lng, spot.lat], zoom: 15.6, pitch: mapTilt, duration: 1000 });
@@ -1690,6 +1791,91 @@ function goHome() {
 }
 
 document.getElementById("back-button").addEventListener("click", goHome);
+
+// carry on from the place to where you're heading
+document.getElementById("carry-on-button").addEventListener("click", () => {
+  target = {
+    name: destination.name,
+    wiki: "destination",
+    lat: destination.lat,
+    lng: destination.lng,
+    isDestination: true,
+    distance: getDistance(user.lat, user.lng, destination.lat, destination.lng)
+  };
+  tripMetres = target.distance;
+  showHunt();
+});
+
+// ---------- going somewhere ----------
+// searches openstreetmap for where you typed (only when you press search, not on every key,
+// because the free server asks for that)
+// based on: https://nominatim.org/release-docs/latest/api/Search/
+// usage rules: https://operations.osmfoundation.org/policies/nominatim/
+const whereInput = document.getElementById("where-input");
+const whereResults = document.getElementById("where-results");
+const whereClear = document.getElementById("where-clear");
+
+document.getElementById("where-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const text = whereInput.value.trim();
+  if (text === "") return;
+  whereInput.blur();
+
+  // look near you first
+  const near = user || getHomeSpot();
+  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=4" +
+    "&viewbox=" + (near.lng - 0.3) + "," + (near.lat + 0.2) + "," + (near.lng + 0.3) + "," + (near.lat - 0.2) +
+    "&q=" + encodeURIComponent(text);
+
+  whereResults.hidden = false;
+  whereResults.replaceChildren(resultLine("Searching..."));
+
+  try {
+    const results = await (await fetch(url)).json();
+    if (results.length === 0) {
+      whereResults.replaceChildren(resultLine("Couldn't find that. Try a street or a station."));
+      return;
+    }
+    whereResults.replaceChildren(...results.map(result => {
+      const button = document.createElement("button");
+      button.type = "button";
+      // first bit of the address is enough, the full thing is really long
+      button.textContent = result.display_name.split(", ").slice(0, 3).join(", ");
+      button.addEventListener("click", () => {
+        setDestination({ name: result.name || button.textContent.split(",")[0], lat: Number(result.lat), lng: Number(result.lon) });
+      });
+      return button;
+    }));
+  } catch (error) {
+    whereResults.replaceChildren(resultLine("Couldn't search. Check your connection."));
+  }
+});
+
+function resultLine(text) {
+  const line = document.createElement("p");
+  line.className = "quiet";
+  line.textContent = text;
+  return line;
+}
+
+// with a destination the time buttons aren't needed
+function setDestination(place) {
+  destination = place;
+  whereInput.value = place.name;
+  whereResults.hidden = true;
+  whereClear.hidden = false;
+  document.getElementById("time-choices").hidden = true;
+}
+
+function clearDestination() {
+  destination = null;
+  whereInput.value = "";
+  whereResults.hidden = true;
+  whereClear.hidden = true;
+  document.getElementById("time-choices").hidden = false;
+}
+
+whereClear.addEventListener("click", clearDestination);
 document.getElementById("story-home-button").addEventListener("click", goHome);
 listenButton.addEventListener("click", listen);
 document.getElementById("finds-back-button").addEventListener("click", goHome);

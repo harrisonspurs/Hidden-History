@@ -200,6 +200,84 @@ button {
   pointer-events: none;
 }
 
+/* "going somewhere?" box */
+.where {
+  position: relative;
+  margin-top: 12px;
+}
+
+.where input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 48px 12px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--grey);
+  font: inherit;
+  font-weight: 600;
+}
+
+/* hide the phone's own clear button, there's one already */
+.where input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.where-clear {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: var(--black);
+  color: var(--white);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.where-results {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.where-results button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px #ddd;
+  text-align: left;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.where-results p {
+  margin: 0;
+  padding: 0 20px;
+  font-size: 0.9rem;
+}
+
+/* where you're heading, on the map */
+.dest-dot {
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--white);
+  border-radius: 4px;
+  background: var(--black);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* the pin turns black for the last bit of the walk */
+.beacon-end .beacon-head {
+  background: var(--black);
+}
+
+.beacon-end .beacon-pole {
+  background: var(--black);
+}
+
 .choices {
   display: flex;
   gap: 8px;

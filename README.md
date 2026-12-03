@@ -29,6 +29,7 @@ Upload the files to any static web host that uses `https` (for example GitHub Pa
 
 - Places, stories and photos: Wikipedia and Wikidata
 - Public art (murals, graffiti, statues): OpenStreetMap through the Overpass API
+- "Going somewhere?" search: OpenStreetMap Nominatim
 - Map: MapLibre GL JS with OpenFreeMap / OpenStreetMap data
 - Walking and bike routes: OSRM route service at routing.openstreetmap.de
 
