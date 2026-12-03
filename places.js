@@ -17,6 +17,22 @@ const places = [
   { name: "Victoria Baths",                 wiki: "Victoria_Baths",                 lat: 53.4600, lng: -2.2160, description: "Historical bathing venue" }
 ];
 
+// backup street art for when the openstreetmap servers are down
+// copied from openstreetmap (tourism=artwork, mural or graffiti) on 3 Dec 2026
+// © OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+const backupArt = [
+  { id: "node/1223174136",  name: "Banksy Street Artwork",                 type: "graffiti", artist: "Banksy",        year: "",     lat: 53.48328, lng: -2.23565, about: "" },
+  { id: "node/4655437142",  name: "Inhuman barriers",                      type: "mural",    artist: "Never Crew",    year: "2016", lat: 53.48139, lng: -2.23213, about: "Made for Cities of Hope in Manchester, about immigration, in support of the local group Women Asylum Seekers Together." },
+  { id: "node/11391418301", name: "PETERLOO",                              type: "mural",    artist: "Axel Void",     year: "",     lat: 53.48147, lng: -2.25332, about: "" },
+  { id: "node/11665052701", name: "On The Sixth Day",                      type: "mural",    artist: "Mark Kennedy",  year: "",     lat: 53.48256, lng: -2.23663, about: "" },
+  { id: "node/5789492052",  name: "By St Philip's Church, Salford",        type: "mural",    artist: "LS Lowry",      year: "",     lat: 53.48401, lng: -2.26266, about: "" },
+  { id: "node/4494380540",  name: "The Tree of Knowledge",                 type: "mural",    artist: "Alan Boyson",   year: "1962", lat: 53.49537, lng: -2.27650, about: "", wiki: "The_Tree_of_Knowledge_(mural)" },
+  { id: "node/8918619124",  name: "Portrait of Marcus Rashford",           type: "graffiti", artist: "Akse P19",      year: "",     lat: 53.43408, lng: -2.22999, about: "" },
+  { id: "node/13392843704", name: "A Small Vital Flame (Margaret Ashton)", type: "mural",    artist: "Ethn-Lemo",     year: "",     lat: 53.43642, lng: -2.22750, about: "" },
+  { id: "node/13392880085", name: "Donate To Your Local Foodbank",         type: "mural",    artist: "Oskarwitha.k",  year: "",     lat: 53.43852, lng: -2.23163, about: "" },
+  { id: "node/13955592475", name: "Alan Turing Mural",                     type: "mural",    artist: "",              year: "",     lat: 53.42527, lng: -2.25448, about: "" }
+];
+
 // words for each option in the "Anything" dropdown
 const themes = {
   anything:    [],

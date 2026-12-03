@@ -229,54 +229,79 @@ const artNames = {
   fountain: "Fountain", installation: "Installation", bust: "Statue"
 };
 
+// the main overpass server, then a second one if that's down
+const artServers = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter"
+];
+
 async function getArtPlaces(centre, radiusMetres) {
-  try {
-    const query = "[out:json][timeout:20];" +
-      'nwr["tourism"="artwork"](around:' + Math.round(Math.min(radiusMetres, 10000)) + "," + centre.lat + "," + centre.lng + ");" +
-      "out center tags;";
-    const response = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: "data=" + encodeURIComponent(query),
-      // the overpass server is sometimes really slow, so give up after 8 seconds
-      // https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!response.ok) return null;
-    const data = await response.json();
+  const query = "[out:json][timeout:20];" +
+    'nwr["tourism"="artwork"](around:' + Math.round(Math.min(radiusMetres, 10000)) + "," + centre.lat + "," + centre.lng + ");" +
+    "out center tags;";
 
-    const art = [];
-    for (const item of data.elements) {
-      const tags = item.tags;
-      const lat = item.lat || item.center?.lat;
-      const lng = item.lon || item.center?.lon;
-      if (!tags.name || !lat) continue;
-
-      const type = artNames[tags.artwork_type] || "Public art";
-      // if it has a wikipedia page use that for the story, if not show a short card
-      const wikiPage = tags.wikipedia?.startsWith("en:") ? tags.wikipedia.slice(3).replaceAll(" ", "_") : null;
-
-      art.push({
-        name: tags.name,
-        wiki: wikiPage || "osm/" + item.type + "/" + item.id,
-        lat: lat,
-        lng: lng,
-        description: type,
-        heritage: type,
-        art: {
-          type: type,
-          artist: tags.artist_name || "",
-          year: parseInt(tags.start_date, 10) || null,
-          about: tags.description || "",
-          image: getArtImage(tags),
-          hasWiki: wikiPage !== null
-        }
+  for (const server of artServers) {
+    try {
+      const response = await fetch(server, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "data=" + encodeURIComponent(query),
+        // these servers are sometimes really slow, so give up after 6 seconds
+        // https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static
+        signal: AbortSignal.timeout(6000)
       });
+      if (!response.ok) continue;
+      const data = await response.json();
+
+      const art = [];
+      for (const item of data.elements) {
+        const tags = item.tags;
+        const lat = item.lat || item.center?.lat;
+        if (!tags.name || !lat) continue;
+
+        art.push(makeArtPlace({
+          id: item.type + "/" + item.id,
+          name: tags.name,
+          lat: lat,
+          lng: item.lon || item.center.lon,
+          type: tags.artwork_type,
+          artist: tags.artist_name || "",
+          year: tags.start_date || "",
+          about: tags.description || "",
+          wiki: tags.wikipedia?.startsWith("en:") ? tags.wikipedia.slice(3).replaceAll(" ", "_") : "",
+          image: getArtImage(tags)
+        }));
+      }
+      return art;
+    } catch (error) {
+      // try the next server
     }
-    return art;
-  } catch (error) {
-    return null;
   }
+
+  // both servers down, so use the saved street art
+  return backupArt.map(makeArtPlace);
+}
+
+// turns art from openstreetmap (or the backup list) into a place the app can use
+function makeArtPlace(item) {
+  const type = artNames[item.type] || "Public art";
+  return {
+    name: item.name,
+    // if it has a wikipedia page use that for the story, if not show a short card
+    wiki: item.wiki || "osm/" + item.id,
+    lat: item.lat,
+    lng: item.lng,
+    description: type,
+    heritage: type,
+    art: {
+      type: type,
+      artist: item.artist,
+      year: parseInt(item.year, 10) || null,
+      about: item.about,
+      image: item.image || "",
+      hasWiki: Boolean(item.wiki)
+    }
+  };
 }
 
 // turns an osm image tag into a link you can show
