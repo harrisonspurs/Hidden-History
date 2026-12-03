@@ -655,6 +655,19 @@ button {
   font-weight: 600;
 }
 
+/* listen button on the story */
+.listen-button {
+  margin-top: 16px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--black);
+  color: var(--white);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .photo {
   display: block;
   width: 100%;

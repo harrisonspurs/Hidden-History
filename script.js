@@ -147,6 +147,7 @@ function showScreen(screen) {
   storyScreen.hidden = true;
   findsScreen.hidden = true;
   screen.hidden = false;
+  stopListening();
 
   // keep the map showing behind the home screen
   const onHome = screen === homeScreen;
@@ -1254,6 +1255,41 @@ function showStory(place) {
   loadOldPicture(place.wiki);
 }
 
+// reads the story out loud using the phone's built in voice
+// based on: https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis
+const listenButton = document.getElementById("listen-button");
+listenButton.hidden = !("speechSynthesis" in window);
+
+function listen() {
+  if (speechSynthesis.speaking) {
+    stopListening();
+    return;
+  }
+
+  const name = document.getElementById("place-name").textContent;
+  const story = document.getElementById("place-story").innerText;
+
+  // one sentence at a time, because chrome stops long ones half way
+  // (also splits at new lines so headings get a pause)
+  const sentences = (name + "\n" + story).match(/[^.!?\n]+[.!?]*/g) || [];
+  const voice = speechSynthesis.getVoices().find(v => v.lang === "en-GB");
+
+  sentences.forEach((sentence, i) => {
+    const line = new SpeechSynthesisUtterance(sentence.trim());
+    line.lang = "en-GB";
+    if (voice) line.voice = voice;
+    if (i === sentences.length - 1) line.onend = () => { listenButton.textContent = "Listen"; };
+    speechSynthesis.speak(line);
+  });
+
+  listenButton.textContent = "Stop";
+}
+
+function stopListening() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  listenButton.textContent = "Listen";
+}
+
 function setStoryMessage(message) {
   const line = document.createElement("p");
   line.className = "quiet";
@@ -1516,6 +1552,7 @@ function goHome() {
 
 document.getElementById("back-button").addEventListener("click", goHome);
 document.getElementById("story-home-button").addEventListener("click", goHome);
+listenButton.addEventListener("click", listen);
 document.getElementById("finds-back-button").addEventListener("click", goHome);
 
 document.getElementById("again-button").addEventListener("click", () => {
