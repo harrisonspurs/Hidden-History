@@ -237,7 +237,10 @@ async function getArtPlaces(centre, radiusMetres) {
     const response = await fetch("https://overpass-api.de/api/interpreter", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: "data=" + encodeURIComponent(query)
+      body: "data=" + encodeURIComponent(query),
+      // the overpass server is sometimes really slow, so give up after 8 seconds
+      // https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static
+      signal: AbortSignal.timeout(8000)
     });
     if (!response.ok) return null;
     const data = await response.json();
