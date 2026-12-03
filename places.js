@@ -27,5 +27,6 @@ const themes = {
   pubs:        ["pub", "inn", "tavern", "public house", "brewery"],
   memorials:   ["memorial", "statue", "monument", "sculpture", "cenotaph"],
   houses:      ["hall", "house", "manor", "castle", "villa"],
-  industry:    ["mill", "warehouse", "canal", "railway", "viaduct", "bridge", "factory", "dock", "docks", "locks"]
+  industry:    ["mill", "warehouse", "canal", "railway", "viaduct", "bridge", "factory", "dock", "docks", "locks"],
+  art:         ["mural", "graffiti", "street art", "sculpture", "statue", "artwork", "public art", "installation"]
 };

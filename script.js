@@ -189,6 +189,7 @@ function saveFind(place, metres) {
     lat: place.lat,
     lng: place.lng,
     heritage: place.heritage || "",
+    art: place.art || null,
     date: dayString(new Date()),
     metres: Math.round(metres)
   });
@@ -218,6 +219,71 @@ function showHomeSummary() {
 
 
 // ---------- finding places ----------
+
+// asks openstreetmap for public art near you (murals, graffiti, statues, sculptures)
+// returns null if it fails
+// based on: https://wiki.openstreetmap.org/wiki/Overpass_API/Overpass_QL
+// and the artwork tags: https://wiki.openstreetmap.org/wiki/Tag:tourism%3Dartwork
+const artNames = {
+  mural: "Mural", graffiti: "Street art", statue: "Statue", sculpture: "Sculpture",
+  fountain: "Fountain", installation: "Installation", bust: "Statue"
+};
+
+async function getArtPlaces(centre, radiusMetres) {
+  try {
+    const query = "[out:json][timeout:20];" +
+      'nwr["tourism"="artwork"](around:' + Math.round(Math.min(radiusMetres, 10000)) + "," + centre.lat + "," + centre.lng + ");" +
+      "out center tags;";
+    const response = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "data=" + encodeURIComponent(query)
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+
+    const art = [];
+    for (const item of data.elements) {
+      const tags = item.tags;
+      const lat = item.lat || item.center?.lat;
+      const lng = item.lon || item.center?.lon;
+      if (!tags.name || !lat) continue;
+
+      const type = artNames[tags.artwork_type] || "Public art";
+      // if it has a wikipedia page use that for the story, if not show a short card
+      const wikiPage = tags.wikipedia?.startsWith("en:") ? tags.wikipedia.slice(3).replaceAll(" ", "_") : null;
+
+      art.push({
+        name: tags.name,
+        wiki: wikiPage || "osm/" + item.type + "/" + item.id,
+        lat: lat,
+        lng: lng,
+        description: type,
+        heritage: type,
+        art: {
+          type: type,
+          artist: tags.artist_name || "",
+          year: parseInt(tags.start_date, 10) || null,
+          about: tags.description || "",
+          image: getArtImage(tags),
+          hasWiki: wikiPage !== null
+        }
+      });
+    }
+    return art;
+  } catch (error) {
+    return null;
+  }
+}
+
+// turns an osm image tag into a link you can show
+function getArtImage(tags) {
+  if (tags.wikimedia_commons?.startsWith("File:")) {
+    return "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(tags.wikimedia_commons.slice(5)) + "?width=1000";
+  }
+  if (tags.image?.startsWith("https://")) return tags.image;
+  return "";
+}
 
 // asks wikidata for listed buildings and monuments near you
 // (P625 = location, P1435 = heritage status). returns null if it fails
@@ -329,6 +395,7 @@ async function findPlaces(centre, maxDistance) {
   const points = getSearchPoints(centre, maxDistance);
 
   const searches = [getHeritagePlaces(centre, maxDistance)];
+  if (theme === "art") searches.push(getArtPlaces(centre, maxDistance));
   for (const point of points) {
     const radius = points.length === 1 ? maxDistance : maxDistance * 0.5;
     searches.push(getWikipediaPlaces(point, radius));
@@ -366,6 +433,7 @@ function getMaxDistance() {
 
 function matchesTheme(place) {
   if (theme === "anything") return true;
+  if (theme === "art" && place.art) return true;
   return hasAnyWord(place.name + " " + place.description, themes[theme]);
 }
 
@@ -1104,8 +1172,12 @@ async function startClues(place) {
   clues = [];
   showClues();
 
-  const happened = hasAnyWord(place.description + " " + place.name, themes.interesting);
-  const facts = await getPlaceFacts(place);
+  const happened = !place.art && hasAnyWord(place.description + " " + place.name, themes.interesting);
+
+  // art from openstreetmap: the clues come from its own tags
+  const facts = place.art && !place.art.hasWiki
+    ? { kind: null, year: place.art.year, isEvent: false }
+    : await getPlaceFacts(place);
 
   // ignore it if you've moved on to another place
   if (place !== target) return;
@@ -1113,7 +1185,9 @@ async function startClues(place) {
   // clue 1: what type of place it is
   let kindClue = null;
   const word = firstKindWord(place.name) || firstKindWord(place.description || "");
-  if (happened || facts.isEvent) {
+  if (place.art) {
+    kindClue = place.art.type === "Street art" ? "It's street art" : "It's " + withArticle(place.art.type.toLowerCase());
+  } else if (happened || facts.isEvent) {
     kindClue = "Something happened here";
   } else if (word) {
     kindClue = "It's " + withArticle(word);
@@ -1248,9 +1322,20 @@ function showStory(place) {
   setStoryMessage("Loading...");
   document.getElementById("place-image").hidden = true;
   document.getElementById("old-view").hidden = true;
-  document.getElementById("place-source").href = "https://en.wikipedia.org/wiki/" + encodeURIComponent(place.wiki);
+  const source = document.getElementById("place-source");
 
   showScreen(storyScreen);
+
+  // art with no wikipedia page gets a short card instead
+  if (place.art && !place.art.hasWiki) {
+    source.href = "https://www.openstreetmap.org/" + place.wiki.slice(4);
+    source.textContent = "From OpenStreetMap. See it on the map";
+    showArtCard(place);
+    return;
+  }
+
+  source.href = "https://en.wikipedia.org/wiki/" + encodeURIComponent(place.wiki);
+  source.textContent = "From Wikipedia. Read more";
   loadStory(place.wiki);
   loadOldPicture(place.wiki);
 }
@@ -1288,6 +1373,32 @@ function listen() {
 function stopListening() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   listenButton.textContent = "Listen";
+}
+
+// short card for art: who made it, when, and the description if there is one
+function showArtCard(place) {
+  const art = place.art;
+  const lines = [];
+
+  let made = art.type;
+  if (art.artist) made += " by " + art.artist;
+  if (art.year) made += ", " + art.year;
+  lines.push(made + ".");
+  lines.push(art.about || "There's no write-up for this one yet, so have a proper look while you're here.");
+
+  const parts = lines.map((text, i) => {
+    const p = document.createElement("p");
+    p.textContent = text;
+    if (i === 0) p.className = "story-lede";
+    return p;
+  });
+  document.getElementById("place-story").replaceChildren(...parts);
+
+  const image = document.getElementById("place-image");
+  if (art.image) {
+    image.src = art.image;
+    image.hidden = false;
+  }
 }
 
 function setStoryMessage(message) {

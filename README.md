@@ -1,6 +1,6 @@
-# Mobile + Web
+# Detour
 
-Pick how long you've got and the app sends you to a place nearby with a past. You don't find out what it is until you get there.
+Pick how long you've got and the app sends you to a place nearby with a past, or a piece of street art. You don't find out what it is until you get there.
 
 Live site: https://harrisonspurs.github.io/Hidden-History/
 
@@ -28,6 +28,7 @@ Upload the files to any static web host that uses `https` (for example GitHub Pa
 ## Data and libraries
 
 - Places, stories and photos: Wikipedia and Wikidata
+- Public art (murals, graffiti, statues): OpenStreetMap through the Overpass API
 - Map: MapLibre GL JS with OpenFreeMap / OpenStreetMap data
 - Walking and bike routes: OSRM route service at routing.openstreetmap.de
 
