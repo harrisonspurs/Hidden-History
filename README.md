@@ -40,4 +40,16 @@ Repo Settings, Pages, deploy from the `main` branch, root folder.
 ## Files
 
 - `index.html` - the screens
-- `style.css` - the
+- `style.css` - the styling
+- `script.js` - finding places, the map, the route, clues and saved finds
+- `places.js` - backup places for when there's no connection, and the place types
+
+## Data and libraries
+
+- Places, stories and photos: Wikipedia and Wikidata
+- Public art (murals, graffiti, statues): OpenStreetMap through the Overpass API
+- "Going somewhere?" search: OpenStreetMap Nominatim
+- Map: MapLibre GL JS with OpenFreeMap / OpenStreetMap data
+- Walking and bike routes: OSRM route service at routing.openstreetmap.de
+
+Sources for adapted code are referenced in the comments.
